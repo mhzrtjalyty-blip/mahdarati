@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>لوحة إدارة محظرتي</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0f2e28;--green:#2f7a62;--sand:#f7f1e6;--gold:#b8873b;--plum:#7d3f61;--line:#e4dccb;--muted:#5d6b67;--red:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;background:var(--sand);color:#1e2b28;line-height:1.7}
+[hidden]{display:none!important}
+button,select,input{font:inherit}
+.btn{border:0;border-radius:999px;padding:9px 18px;font-weight:600;cursor:pointer;background:var(--ink);color:#fff}
+.btn.ghost{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn.red{background:#fff;color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}
+.btn:disabled{opacity:.5;cursor:default}
+.login{max-width:380px;margin:12vh auto;background:#fff;border-radius:18px;padding:32px;box-shadow:0 10px 30px -12px rgba(15,46,40,.3)}
+.login h1{margin:0 0 4px;color:var(--ink);font-size:24px}
+.login p{color:var(--muted);margin:0 0 18px}
+.login label{display:block;font-weight:600;margin:12px 0 4px}
+.login input{width:100%;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px}
+.err{color:var(--red);font-weight:600;margin-top:12px}
+header{background:var(--ink);color:#fff}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;max-width:1100px;margin:auto;padding:14px 20px}
+.bar h1{margin:0;font-size:20px;margin-inline-end:auto}
+.bar small{color:#b9cbc4}
+.bar .btn{background:rgba(255,255,255,.14)}
+main{max-width:1100px;margin:auto;padding:22px 20px 60px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:#fff;border-radius:14px;padding:14px 16px}
+.stat b{display:block;font-size:28px;color:var(--gold);line-height:1.2}
+.stat span{color:var(--muted);font-size:14px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{padding:9px 20px;border-radius:999px;border:0;background:#fff;cursor:pointer;font-weight:600;color:var(--muted)}
+.tab.on{background:var(--ink);color:#fff}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.filters select,.filters input{padding:9px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff}
+.filters input{flex:1;min-width:160px}
+.card{background:#fff;border-radius:16px;padding:18px;margin-bottom:12px;border-inline-start:5px solid var(--green)}
+.card.f{border-inline-start-color:var(--plum)}
+.top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.top b{font-size:18px}
+.tag{font-size:12.5px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--sand);color:var(--ink)}
+.tag.f{background:#f6ecf1;color:var(--plum)}
+.date{color:var(--muted);font-size:13px;margin-inline-start:auto}
+.contact{margin:6px 0;font-weight:600;direction:ltr;text-align:right;color:var(--green);word-break:break-all}
+.det{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.det span{background:var(--sand);border-radius:8px;padding:3px 10px;font-size:14px}
+.det i{font-style:normal;color:var(--muted)}
+.act{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.act select{padding:7px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+.empty{text-align:center;color:var(--muted);padding:40px}
+.toast{position:fixed;bottom:20px;inset-inline:0;margin:auto;width:max-content;max-width:90%;background:var(--ink);color:#fff;padding:10px 20px;border-radius:999px;z-index:9}
+</style>
+</head>
+<body>
+<section class="login" id="login">
+  <h1>لوحة إدارة محظرتي</h1>
+  <p>دخول المدير فقط.</p>
+  <form id="loginForm">
+    <label for="em">البريد الإلكتروني</label>
+    <input id="em" type="email" autocomplete="username" required dir="ltr">
+    <label for="pw">كلمة السر</label>
+    <input id="pw" type="password" autocomplete="current-password" required dir="ltr">
+    <button class="btn" style="width:100%;margin-top:18px" id="loginBtn">دخول</button>
+    <div class="err" id="loginErr" hidden></div>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header><div class="bar">
+    <h1>لوحة إدارة محظرتي</h1>
+    <small id="who"></small>
+    <button class="btn" id="refresh">تحديث</button>
+    <button class="btn" id="csv">تصدير CSV</button>
+    <button class="btn" id="logout">خروج</button>
+  </div></header>
+  <main>
+    <div class="stats" id="stats"></div>
+    <div class="tabs">
+      <button class="tab on" data-t="student_registrations">طلبات الطلاب</button>
+      <button class="tab" data-t="teacher_applications">طلبات المعلمين</button>
+    </div>
+    <div class="filters">
+      <select id="fStatus"></select>
+      <select id="fGender"><option value="">كل الأقسام</option><option value="m">الرجال والبنون</option><option value="f">النساء والفتيات</option></select>
+      <input id="fSearch" type="search" placeholder="ابحث بالاسم أو وسيلة التواصل">
+    </div>
+    <div id="list"></div>
+  </main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="config.js"></script>
+<script>
+(() => {
+  const CFG = window.MAHDARATI_CONFIG || {};
+  const URL_ = (CFG.supabaseUrl || "").replace(/\/$/, ""), KEY = CFG.supabaseAnonKey || "";
+  const $ = s => document.querySelector(s);
+  const STATUS = {
+    student_registrations: { new: "جديد", contacted: "تم التواصل", trial: "حصة تجريبية", active: "مشترك" },
+    teacher_applications: { new: "جديد", test_scheduled: "اختبار مجدول", accepted: "مقبول", rejected: "مرفوض" }
+  };
+  const LABELS = { country: "البلد", tz: "التوقيت", track: "المسار", riwaya: "الرواية", level: "المستوى", plan: "الباقة", times: "الأوقات", parent: "ولي الأمر", lang: "اللغة", langs: "اللغات", ijaza: "الإجازة", years: "سنوات الخبرة", description: "نبذة" };
+  let table = "student_registrations", rows = { student_registrations: [], teacher_applications: [] }, sess = null;
+
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const toast = m => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600); };
+  const save = () => { try { sessionStorage.setItem("mhz_admin", JSON.stringify(sess)); } catch {} };
+  const load = () => { try { return JSON.parse(sessionStorage.getItem("mhz_admin")); } catch { return null; } };
+
+  async function auth(path, body) {
+    const r = await fetch(`${URL_}/auth/v1/${path}`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error_description || j.msg || "فشل الدخول");
+    sess = { token: j.access_token, refresh: j.refresh_token, email: j.user && j.user.email };
+    save();
+  }
+  async function api(path, opt = {}, retry = true) {
+    const r = await fetch(`${URL_}/rest/v1/${path}`, { ...opt, headers: { apikey: KEY, Authorization: `Bearer ${sess.token}`, "Content-Type": "application/json", Prefer: "return=minimal", ...(opt.headers || {}) } });
+    if (r.status === 401 && retry && sess.refresh) {
+      try { await auth("token?grant_type=refresh_token", { refresh_token: sess.refresh }); return api(path, opt, false); } catch { logout(); throw new Error("انتهت الجلسة"); }
+    }
+    if (!r.ok) throw new Error("تعذر تنفيذ العملية (" + r.status + ")");
+    return opt.method === "PATCH" || opt.method === "DELETE" ? null : r.json();
+  }
+
+  function logout() { sess = null; try { sessionStorage.removeItem("mhz_admin"); } catch {} $("#app").hidden = true; $("#login").hidden = false; }
+  $("#logout").onclick = logout;
+
+  $("#loginForm").onsubmit = async e => {
+    e.preventDefault();
+    const err = $("#loginErr"); err.hidden = true;
+    if (!URL_ || !KEY) { err.textContent = "ملف config.js فارغ."; err.hidden = false; return; }
+    $("#loginBtn").disabled = true;
+    try { await auth("token?grant_type=password", { email: $("#em").value.trim(), password: $("#pw").value }); $("#pw").value = ""; await start(); }
+    catch (x) { err.textContent = "البريد أو كلمة السر غير صحيحة."; err.hidden = false; }
+    $("#loginBtn").disabled = false;
+  };
+
+  async function fetchAll() {
+    for (const t of Object.keys(rows)) rows[t] = await api(`${t}?select=*&order=created_at.desc`);
+    render();
+  }
+  async function start() {
+    $("#login").hidden = true; $("#app").hidden = false; $("#who").textContent = sess.email || "";
+    try { await fetchAll(); } catch (x) { toast(x.message); }
+  }
+
+  function fillStatus() {
+    const o = STATUS[table];
+    $("#fStatus").innerHTML = `<option value="">كل الحالات</option>` + Object.entries(o).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+  }
+  function render() {
+    const S = rows.student_registrations, T = rows.teacher_applications;
+    $("#stats").innerHTML = [["طلاب", S.length], ["طلاب جدد", S.filter(r => r.status === "new").length], ["معلمون متقدمون", T.length], ["معلمون جدد", T.filter(r => r.status === "new").length]]
+      .map(([l, n]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
+    const st = $("#fStatus").value, g = $("#fGender").value, q = $("#fSearch").value.trim().toLowerCase();
+    const list = rows[table].filter(r => (!st || r.status === st) && (!g || r.gender === g) && (!q || (r.name + " " + r.contact).toLowerCase().includes(q)));
+    if (!list.length) { $("#list").innerHTML = `<div class="empty">لا توجد طلبات.</div>`; return; }
+    $("#list").innerHTML = list.map(r => {
+      const d = r.details || {};
+      const det = Object.entries(d).filter(([, v]) => v !== "" && v != null && !(Array.isArray(v) && !v.length))
+        .map(([k, v]) => `<span><i>${esc(LABELS[k] || k)}:</i> ${esc(Array.isArray(v) ? v.join("، ") : v)}</span>`).join("");
+      const opts = Object.entries(STATUS[table]).map(([k, v]) => `<option value="${k}" ${r.status === k ? "selected" : ""}>${v}</option>`).join("");
+      const date = new Date(r.created_at).toLocaleString("ar", { dateStyle: "medium", timeStyle: "short" });
+      return `<div class="card ${r.gender}" data-id="${r.id}">
+        <div class="top"><b>${esc(r.name)}</b><span class="tag ${r.gender}">${r.gender === "f" ? "قسم النساء" : "قسم الرجال"}</span><span class="date">${esc(date)}</span></div>
+        <div class="contact">${esc(r.contact)}</div>
+        <div class="det">${det}</div>
+        <div class="act"><select class="st">${opts}</select><button class="btn red del">حذف</button></div></div>`;
+    }).join("");
+  }
+
+  $("#list").addEventListener("change", async e => {
+    if (!e.target.classList.contains("st")) return;
+    const id = e.target.closest(".card").dataset.id, v = e.target.value;
+    try { await api(`${table}?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ status: v }) }); rows[table].find(r => r.id == id).status = v; toast("تم حفظ الحالة"); render(); }
+    catch (x) { toast(x.message); fetchAll(); }
+  });
+  $("#list").addEventListener("click", async e => {
+    if (!e.target.classList.contains("del")) return;
+    const c = e.target.closest(".card"), id = c.dataset.id;
+    if (!confirm("حذف هذا الطلب نهائيًا؟")) return;
+    try { await api(`${table}?id=eq.${id}`, { method: "DELETE" }); rows[table] = rows[table].filter(r => r.id != id); toast("تم الحذف"); render(); }
+    catch (x) { toast(x.message); }
+  });
+  document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
+    table = b.dataset.t; fillStatus(); render();
+  });
+  ["#fStatus", "#fGender"].forEach(s => $(s).onchange = render);
+  $("#fSearch").oninput = render;
+  $("#refresh").onclick = async () => { try { await fetchAll(); toast("تم التحديث"); } catch (x) { toast(x.message); } };
+
+  $("#csv").onclick = () => {
+    const keys = [...new Set(rows[table].flatMap(r => Object.keys(r.details || {})))];
+    const head = ["id", "التاريخ", "القسم", "الاسم", "التواصل", "الحالة", ...keys.map(k => LABELS[k] || k)];
+    const cell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = rows[table].map(r => [r.id, r.created_at, r.gender === "f" ? "نساء" : "رجال", r.name, r.contact, STATUS[table][r.status] || r.status,
+      ...keys.map(k => { const v = (r.details || {})[k]; return Array.isArray(v) ? v.join("، ") : v; })].map(cell).join(","));
+    const blob = new Blob(["\ufeff" + [head.map(cell).join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = `mahdarati-${table}-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+  };
+
+  fillStatus();
+  sess = load();
+  if (sess && sess.token) start();
+})();
+</script>
+</body>
+</html>

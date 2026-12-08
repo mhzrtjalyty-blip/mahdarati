@@ -55,6 +55,7 @@
     }
 
     await sb.rpc("start_session", { p_id: +sid });
+    sb.rpc("mark_joined", { p_id: +sid }).then(() => {}, () => {});
     startTimer(s.started_at ? new Date(s.started_at) : new Date());
     await getMedia();
     joinChannel();

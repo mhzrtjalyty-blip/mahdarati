@@ -20,6 +20,7 @@
   const GOALS = { full: "حفظ القرآن كاملًا", parts: "حفظ أجزاء محددة", amma: "جزء عمّ", tajwid: "تحسين التلاوة والتجويد", reading: "تعلّم القراءة", revision: "مراجعة المحفوظ", ijaza: "الإجازة بالسند" };
   const DOCK = { ijaza: "إجازة", sanad: "سند", certificate: "شهادة", other: "أخرى" };
   const AUD = { all: "الجميع", m: "قسم الرجال", f: "قسم النساء", student: "الطلاب", teacher: "المعلمون", parent: "أولياء الأمور" };
+  const INC = { behavior: "سلوك غير لائق", absence: "غياب المعلم", technical: "مشكلة تقنية", payment: "الدفع", change_teacher: "طلب تغيير المعلم", message: "رسالة غير لائقة", late_teacher: "تأخر المعلم أو إلغاءاته", other: "أخرى" };
   const REVST = { pending: "بانتظار المراجعة", published: "منشور", hidden: "مخفي", deleted: "محذوف" };
   const ISSUES = ["ممتاز", "تأخر عن الموعد", "الاتصال كان سيئًا", "لم يشرح بوضوح", "صبور ومشجع"];
   const roleName = (r, g) => ({ student: g === "f" ? "طالبة" : "طالب", teacher: g === "f" ? "معلمة" : "معلم", parent: "ولي أمر", admin: "الإدارة" }[r] || r);
@@ -223,10 +224,43 @@
       ${e.homework ? `<div><b>الواجب:</b> ${esc(e.homework)}</div>` : ""}
     </div>`;
   }
+  // تفاصيل الشفافية: من ألغى ومتى، ومتى دخل كل طرف، والتأخر
+  function sessionTrace(s) {
+    const out = [];
+    if (s.status === "cancelled" && s.cancelled_by) {
+      const who = s.cancelled_by === s.teacher_id ? "المعلم" : s.cancelled_by === s.student_id ? "الطالب" : s.cancelled_by === (me && me.id) ? "أنت" : "ولي الأمر أو الإدارة";
+      const late = s.cancelled_at && new Date(s.starts_at) - new Date(s.cancelled_at) < 12 * 3600e3;
+      out.push(`ألغاها ${who}${s.cancelled_at ? " في " + fmtD(s.cancelled_at) + " " + fmtT(s.cancelled_at) : ""}${late ? ' <span class="badge bad">إلغاء متأخر</span>' : ""}${s.cancel_reason ? " · السبب: " + esc(s.cancel_reason) : ""}`);
+    }
+    const lateMin = t => Math.round((new Date(t) - new Date(s.starts_at)) / 60e3);
+    if (s.teacher_joined_at || s.student_joined_at) {
+      const p = [];
+      if (s.teacher_joined_at) { const l = lateMin(s.teacher_joined_at); p.push(`دخل المعلم ${fmtT(s.teacher_joined_at)}${l > 5 ? ` <span class="badge warn">تأخر ${l} د</span>` : ""}`); }
+      if (s.student_joined_at) { const l = lateMin(s.student_joined_at); p.push(`دخل الطالب ${fmtT(s.student_joined_at)}${l > 5 ? ` <span class="badge warn">تأخر ${l} د</span>` : ""}`); }
+      out.push(p.join(" · "));
+    }
+    if (s.status === "completed" && s.actual_minutes) out.push(`المدة الفعلية ${s.actual_minutes} دقيقة`);
+    return out.length ? `<small class="trace">${out.join("<br>")}</small>` : "";
+  }
   function sessionItem(s, otherName, opts = {}) {
     const join = canJoin(s) ? `<a class="btn sm" href="room.html?s=${s.id}">ادخل الحصة</a>` : "";
     const cancel = opts.cancel && s.status === "scheduled" && new Date(s.starts_at) > Date.now() ? `<button class="btn soft sm" data-cancel="${s.id}">إلغاء</button>` : "";
-    return `<li class="item"><div class="grow"><b>${fmtDT(s.starts_at)}</b><small>${esc(otherName || "")} · ${s.duration_min} دقيقة · <span class="badge ${s.status === "completed" ? "ok" : s.status === "cancelled" || s.status === "missed" ? "bad" : "warn"}">${STATUS[s.status]}</span></small></div>${join}${cancel}${opts.extra ? opts.extra(s) : ""}</li>`;
+    return `<li class="item"><div class="grow"><b>${fmtDT(s.starts_at)}</b><small>${esc(otherName || "")} · ${s.duration_min} دقيقة · <span class="badge ${s.status === "completed" ? "ok" : s.status === "cancelled" || s.status === "missed" ? "bad" : "warn"}">${STATUS[s.status]}</span></small>${sessionTrace(s)}</div>${join}${cancel}${opts.extra ? opts.extra(s) : ""}</li>`;
+  }
+  // إلغاء حصة مع السبب، وتنبيه بالإلغاء المتأخر
+  function cancelSession(s, after) {
+    const late = new Date(s.starts_at) - Date.now() < 12 * 3600e3;
+    modal(`<h3>إلغاء الحصة</h3><p class="empty">${fmtDT(s.starts_at)}</p>
+      ${late ? `<div class="msg info">الإلغاء قبل أقل من 12 ساعة يُسجَّل «إلغاءً متأخرًا»، ويراه الطرف الآخر وولي الأمر والإدارة.</div>` : ""}
+      <label class="field">السبب (يراه الطرف الآخر)<select id="cr"><option>ظرف طارئ</option><option>مرض</option><option>سفر</option><option>مشكلة في الإنترنت</option><option>تعارض مع موعد آخر</option><option value="">سبب آخر</option></select></label>
+      <label class="field">توضيح (اختياري)<input id="cx" maxlength="200"></label><div id="cm"></div>
+      <div class="modal-actions"><button class="btn soft" data-close>تراجع</button><button class="btn red" id="cb">إلغاء الحصة</button></div>`, (box, close) => {
+      $("#cb", box).onclick = async () => {
+        const reason = [$("#cr", box).value, $("#cx", box).value.trim()].filter(Boolean).join(": ") || null;
+        try { await q(sb.from("sessions").update({ status: "cancelled", cancel_reason: reason }).eq("id", s.id)); close(); toast("أُلغيت الحصة، وسيظهر الإلغاء للطرف الآخر"); after && after(); }
+        catch (err) { msg($("#cm", box), errText(err)); }
+      };
+    });
   }
 
   // ---------- الدخول والتسجيل ----------
@@ -320,6 +354,13 @@
     document.body.classList.toggle("sec-f", profile.gender === "f");
     setWho();
     $("#settingsBtn").onclick = settingsModal;
+    $("#msgBtn").onclick = () => messagesModal();
+    refreshUnread(); clearInterval(window.__unreadT); window.__unreadT = setInterval(refreshUnread, 45000);
+    if (profile.suspended) {
+      $("#main").innerHTML = `<div class="card" style="max-width:640px;margin:30px auto;text-align:center"><h2>حسابك موقوف مؤقتًا</h2><p class="empty">${esc(profile.suspend_reason || "تواصل مع الإدارة لمعرفة السبب.")}</p><p>يمكنك مراسلة الإدارة لمراجعة الإيقاف.</p><button class="btn" id="askAdmin">💬 راسل الإدارة</button></div>`;
+      $("#askAdmin").onclick = () => messagesModal("admin");
+      return;
+    }
     $("#whoRole").textContent = roleName(profile.role, profile.gender);
     $("#whoSec").textContent = secName(profile.gender);
     $("#whoSec").className = "badge " + profile.gender;
@@ -389,7 +430,7 @@
     // المعلم
     const tc = $("#teacherCard");
     if (teacher) {
-      tc.innerHTML = `<h3>${profile.gender === "f" ? "معلمتي" : "معلمي"}</h3><div class="item"><div class="grow"><b><a href="teacher.html?id=${teacher.id}">${esc(teacher.full_name)}</a></b><small>${(tinfo && tinfo.riwayat || []).map(r => RIW[r]).join("، ")}</small><small>${(tinfo && tinfo.langs || []).map(l => LANGS[l] || l).join("، ")}</small></div></div><p style="margin-top:10px"><a class="btn soft sm" href="teacher.html?id=${teacher.id}">الملف الشخصي</a> <a class="btn gold sm" href="teacher.html?id=${teacher.id}#review">اكتب رأيك في ${profile.gender === "f" ? "معلمتك" : "معلمك"}</a></p>`;
+      tc.innerHTML = `<h3>${profile.gender === "f" ? "معلمتي" : "معلمي"}</h3><div class="item"><div class="grow"><b><a href="teacher.html?id=${teacher.id}">${esc(teacher.full_name)}</a></b><small>${(tinfo && tinfo.riwayat || []).map(r => RIW[r]).join("، ")}</small><small>${(tinfo && tinfo.langs || []).map(l => LANGS[l] || l).join("، ")}</small></div></div><p style="margin-top:10px"><a class="btn soft sm" href="teacher.html?id=${teacher.id}">الملف الشخصي</a> <a class="btn gold sm" href="teacher.html?id=${teacher.id}#review">اكتب رأيك في ${profile.gender === "f" ? "معلمتك" : "معلمك"}</a> <button class="btn sm" data-msg="${teacher.id}">💬 راسل ${profile.gender === "f" ? "معلمتك" : "معلمك"}</button></p>${tinfo && tinfo.away_until && new Date(tinfo.away_until + "T23:59:59") >= new Date() ? `<div class="msg info" style="margin-top:10px">${profile.gender === "f" ? "معلمتك في إجازة" : "معلمك في إجازة"} حتى ${fmtD(tinfo.away_until)}${tinfo.away_note ? ": " + esc(tinfo.away_note) : ""}</div>` : ""}`;
     } else {
       const want = localStorage.getItem("mahdarati-want-teacher");
       const ts = (await q(sb.from("teachers").select("*").eq("status", "approved"))).sort((a, b) => (b.id === want) - (a.id === want) || (b.featured - a.featured));
@@ -420,10 +461,7 @@
 
     // الأحداث
     $$("[data-done]").forEach(b => b.onclick = async () => { await q(sb.from("assignments").update({ done: true }).eq("id", b.dataset.done)); toast("بارك الله فيك"); viewStudent(); });
-    $$("[data-cancel]").forEach(b => b.onclick = async () => {
-      if (!confirm("إلغاء هذه الحصة؟")) return;
-      try { await q(sb.from("sessions").update({ status: "cancelled" }).eq("id", b.dataset.cancel)); toast("أُلغيت الحصة"); viewStudent(); } catch (err) { toast(errText(err)); }
-    });
+    $$("[data-cancel]").forEach(b => b.onclick = () => cancelSession(sessions.find(s => s.id == b.dataset.cancel), viewStudent));
     $$("[data-rate]").forEach(b => b.onclick = () => rateModal(sessions.find(s => s.id == b.dataset.rate), me.id, viewStudent));
     $("#mkCode").onclick = async () => {
       try { const code = await q(sb.rpc("create_invite")); $("#codeBox").innerHTML = `<div class="code-box">${esc(code)}</div><p class="empty">أرسله لولي أمرك ليكتبه في حسابه.</p>`; }
@@ -446,7 +484,7 @@
         const day = new Date(+base + d * 864e5);
         slots.filter(s => s.dow === day.getUTCDay()).forEach(s => {
           const t = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), s.hour);
-          if (t > now + 3600e3 && !busy.has(t)) opts.push(t);
+          if (t > now + 3600e3 && !busy.has(t) && !(tinfo.away_until && new Date(t).toISOString().slice(0, 10) <= tinfo.away_until)) opts.push(t);
         });
       }
       opts.sort((a, b) => a - b);
@@ -555,13 +593,107 @@
 
   function reportModal(sessionId) {
     modal(`<h3>الإبلاغ عن مشكلة</h3><p class="empty">يصل بلاغك إلى الإدارة مباشرة، ولا يراه المعلم.</p>
-      <label class="field">نوع المشكلة<select id="ik"><option value="behavior">سلوك غير لائق</option><option value="absence">غياب المعلم</option><option value="technical">مشكلة تقنية</option><option value="payment">الدفع</option><option value="other">أخرى</option></select></label>
+      <label class="field">نوع المشكلة<select id="ik"><option value="behavior">سلوك غير لائق</option><option value="absence">غياب المعلم</option><option value="technical">مشكلة تقنية</option><option value="payment">الدفع</option><option value="change_teacher">طلب تغيير المعلم</option><option value="message">رسالة غير لائقة</option><option value="late_teacher">تأخر المعلم أو إلغاءاته المتكررة</option><option value="other">أخرى</option></select></label>
       <label class="field">التفاصيل<textarea id="id"></textarea></label><div id="im"></div>
       <div class="modal-actions"><button class="btn soft" data-close>إغلاق</button><button class="btn red" id="ib">أرسل البلاغ</button></div>`, (box, close) => {
       $("#ib", box).onclick = async () => {
         try { await q(sb.from("incidents").insert({ reporter_id: me.id, session_id: sessionId || null, kind: $("#ik", box).value, details: $("#id", box).value.trim() })); close(); toast("وصل بلاغك للإدارة"); }
         catch (err) { msg($("#im", box), errText(err)); }
       };
+    });
+  }
+
+  // =====================================================================
+  // الرسائل: محفوظة، شفافة لولي الأمر والإدارة، مع فحص وسائل التواصل الخارجية
+  // =====================================================================
+  const EXT_RE = /(\+?\d[\d\s().-]{7,}\d)|(https?:\/\/)|(www\.)|(wa\.me)|(t\.me)|([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})|(whats ?app)|(telegram)|(instagram)|(snapchat)|(facebook)|(واتس)|(تيليجرام|تلغرام|تليجرام)|(انستغرام|انستقرام)|(سناب)|(فيسبوك)|(ماسنجر)/i;
+  const REL = {
+    teacher: g => g === "f" ? "المعلمة" : "المعلم", student: g => g === "f" ? "طالبة" : "طالب", parent: () => "ولي أمر",
+    child: g => g === "f" ? "ابنتك" : "ابنك", admin: () => "الإدارة", contact: () => "محادثة سابقة", watch: () => "👁 للاطلاع فقط"
+  };
+  async function refreshUnread() {
+    try {
+      const { count } = await sb.from("messages").select("id", { count: "exact", head: true }).eq("recipient_id", me.id).is("read_at", null);
+      const b = $("#msgN"); if (b) { b.hidden = !count; b.textContent = count || ""; }
+    } catch {}
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-msg],[data-watch]");
+    if (!b || !me) return;
+    if (b.dataset.watch) messagesModal(b.dataset.watch, null, true); else messagesModal(b.dataset.msg, b.dataset.mname);
+  });
+  function messagesModal(openId, openName, watch) {
+    modal(`<div class="msg-head"><h3>الرسائل</h3><button class="btn soft sm" data-close>إغلاق</button></div>
+      <p class="msg-note">🔒 الرسائل محفوظة ولا تُحذف. يطّلع عليها ولي أمر الطالب، وتراجعها الإدارة عند البلاغ أو الاشتباه، حمايةً للجميع. لا تشارك أرقام الهواتف أو روابط التواصل الخارجية؛ التواصل يبقى داخل المنصة.</p>
+      <div class="msgs"><ul class="msg-list" id="mL"><li class="empty">جارٍ التحميل…</li></ul><div class="msg-thread" id="mT"><p class="empty" style="padding:16px">اختر محادثة من القائمة.</p></div></div>`, (box) => {
+      box.classList.add("wide");
+      let contacts = [], cur = null, lastSig = "";
+      const key = c => c.relation === "watch" ? "w" + c.id : c.id;
+      const drawList = () => {
+        $("#mL", box).innerHTML = contacts.length ? contacts.map(c => `<li class="msg-c ${cur && key(cur) === key(c) ? "on" : ""}" data-k="${esc(key(c))}"><div><b>${esc(c.full_name)}</b> ${c.unread ? `<span class="nbadge">${c.unread}</span>` : ""}</div><small>${esc((REL[c.relation] || REL.contact)(c.gender))}</small>${c.last_body ? `<small class="last">${esc(c.last_body.slice(0, 60))}</small>` : ""}</li>`).join("")
+          : `<li class="empty" style="padding:12px">لا توجد جهات تواصل بعد. تظهر هنا بعد اختيار المعلم أو ربط حساب ولي الأمر.</li>`;
+        $$("[data-k]", box).forEach(li => li.onclick = () => { cur = contacts.find(c => key(c) === li.dataset.k); lastSig = ""; drawList(); openThread(); });
+      };
+      const loadContacts = async () => { try { contacts = (await q(sb.rpc("my_contacts"))) || []; } catch (err) { contacts = []; } };
+      const openThread = () => {
+        const ro = cur.relation === "watch";
+        $("#mT", box).innerHTML = `<div class="msg-top"><b>${esc(cur.full_name)}</b> <small>${esc((REL[cur.relation] || REL.contact)(cur.gender))}</small></div><div class="msg-scroll" id="mS"><p class="empty">جارٍ التحميل…</p></div>
+          ${ro ? `<p class="msg-note" style="margin:8px">هذه محادثة ابنك مع معلمه، تراها للاطلاع فقط.</p>` : `<form class="msg-form" id="mF"><textarea id="mI" maxlength="2000" placeholder="اكتب رسالتك…" rows="1"></textarea><button class="btn">إرسال</button></form>`}`;
+        if (!ro) {
+          const send = async () => {
+            const body = $("#mI", box).value.trim(); if (!body) return;
+            if (EXT_RE.test(body) && !confirm("رسالتك فيها رقم أو رابط أو وسيلة تواصل خارجية. ستصل، لكنها تُحال إلى الإدارة للمراجعة. هل تريد الإرسال؟")) return;
+            $("#mF button", box).disabled = true;
+            try { await q(sb.from("messages").insert({ sender_id: me.id, recipient_id: cur.id, body })); $("#mI", box).value = ""; await loadThread(true); loadContacts().then(drawList); }
+            catch (err) { toast(errText(err)); }
+            finally { const bt = $("#mF button", box); if (bt) bt.disabled = false; }
+          };
+          $("#mF", box).onsubmit = e => { e.preventDefault(); send(); };
+          $("#mI", box).onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } };
+        }
+        loadThread(true);
+      };
+      const loadThread = async (force) => {
+        if (!cur || !box.isConnected) return;
+        const ro = cur.relation === "watch";
+        const a = ro ? cur.id : me.id, b = ro ? cur.other_id : cur.id;
+        let rows = [];
+        try { rows = (await q(sb.from("messages").select("*").or(`and(sender_id.eq.${a},recipient_id.eq.${b}),and(sender_id.eq.${b},recipient_id.eq.${a})`).order("created_at").limit(500))) || []; } catch (err) { toast(errText(err)); return; }
+        const sig = rows.map(m => m.id + ":" + (m.read_at ? 1 : 0) + (m.reported ? 1 : 0)).join(",");
+        const sc = $("#mS", box); if (!sc) return;
+        if (force || sig !== lastSig) {
+          lastSig = sig;
+          let day = "";
+          sc.innerHTML = rows.length ? rows.map(m => {
+            const mine = m.sender_id === a;
+            const d = new Date(m.created_at).toLocaleDateString(LOC, { weekday: "long", day: "numeric", month: "long" });
+            const sep = d !== day ? `<div class="msg-day">${(day = d)}</div>` : "";
+            return `${sep}<div class="bub ${mine ? "mine" : ""}">${esc(m.body)}<small>${fmtT(m.created_at)}${mine && !ro ? (m.read_at ? " · ✓✓ قُرئت" : " · ✓ أُرسلت") : ""}${m.flagged ? " · ⚠ أُحيلت للمراجعة" : ""}${m.reported ? " · 🚩 مبلَّغ عنها" : ""}${!mine && !ro && !m.reported ? ` · <button class="linkbtn" data-rep="${m.id}">إبلاغ</button>` : ""}</small></div>`;
+          }).join("") : `<p class="empty">لا توجد رسائل بعد. ابدأ المحادثة بالسلام.</p>`;
+          sc.scrollTop = sc.scrollHeight;
+          $$("[data-rep]", sc).forEach(x => x.onclick = async () => {
+            if (!confirm("الإبلاغ عن هذه الرسالة؟ ستراجعها الإدارة.")) return;
+            try { await q(sb.from("messages").update({ reported: true }).eq("id", x.dataset.rep)); toast("وصل البلاغ للإدارة"); loadThread(true); } catch (err) { toast(errText(err)); }
+          });
+        }
+        if (!ro && rows.some(m => m.recipient_id === me.id && !m.read_at)) {
+          await sb.from("messages").update({ read_at: new Date().toISOString() }).eq("recipient_id", me.id).eq("sender_id", cur.id).is("read_at", null);
+          refreshUnread(); const c = contacts.find(x => key(x) === key(cur)); if (c && c.unread) { c.unread = 0; drawList(); }
+        }
+      };
+      (async () => {
+        await loadContacts();
+        if (openId) {
+          cur = openId === "admin" ? contacts.find(c => c.relation === "admin")
+            : contacts.find(c => c.id === openId && (watch ? c.relation === "watch" : c.relation !== "watch"));
+          if (!cur && openId !== "admin" && !watch) { cur = { id: openId, full_name: openName || "مستخدم", relation: "contact" }; contacts.unshift(cur); }
+        }
+        drawList(); if (cur) openThread();
+      })();
+      const timer = setInterval(async () => {
+        if (!box.isConnected) { clearInterval(timer); refreshUnread(); return; }
+        await loadContacts(); drawList(); loadThread(false);
+      }, 8000);
     });
   }
 
@@ -602,10 +734,10 @@
       </div>
       <div class="grid g2">
         ${toEval.length ? `<div class="card span2"><h3>قيّم حصصك المنتهية</h3><ul class="list">${toEval.map(s => `<li class="item"><div class="grow"><b>${esc(names[s.student_id] || "طالب")}</b><small>${fmtDT(s.starts_at)} · ${s.actual_minutes || 0} دقيقة</small></div><button class="btn gold sm" data-eval="${s.id}">قيّم الطالب</button></li>`).join("")}</ul></div>` : ""}
-        <div class="card span2"><h3>الحصص القادمة <button class="btn soft sm" id="newSess" ${studs.length ? "" : "disabled"}>+ حصة لطالب</button></h3><ul class="list">${upcoming.length ? upcoming.map(s => sessionItem(s, names[s.student_id])).join("") : `<li class="empty">لا توجد حصص قادمة.</li>`}</ul>
+        <div class="card span2"><h3>الحصص القادمة <button class="btn soft sm" id="newSess" ${studs.length ? "" : "disabled"}>+ حصة لطالب</button></h3><ul class="list">${upcoming.length ? upcoming.map(s => sessionItem(s, names[s.student_id], { cancel: true })).join("") : `<li class="empty">لا توجد حصص قادمة.</li>`}</ul>
           ${missedCandidates.length ? `<h4 style="margin-top:14px">حصص فات موعدها ولم تُعقد</h4><ul class="list">${missedCandidates.map(s => sessionItem(s, names[s.student_id], { extra: x => `<button class="btn soft sm" data-missed="${x.id}">غياب الطالب</button>` })).join("")}</ul>` : ""}</div>
         <div class="card span2" id="recsCard"><h3>تلاوات الطلاب بانتظار التصحيح</h3>${recs.length ? "" : `<p class="empty">لا توجد تلاوات جديدة.</p>`}<ul class="list" id="recsList"></ul></div>
-        <div class="card span2"><h3>طلابي</h3>${studs.length ? `<ul class="list">${studs.map(s => `<li class="item"><div class="grow"><b>${esc(names[s.id] || "")}</b><small>${TRACK[s.track] || ""} · ${RIW[s.riwaya] || ""}</small></div><button class="btn sm" data-stu="${s.id}">ملف الطالب</button></li>`).join("")}</ul>` : `<p class="empty">${pending ? "سيظهر طلابك بعد اعتماد حسابك." : "لا يوجد طلاب بعد. سيظهرون عندما يختارك الطلاب أو توزعهم الإدارة."}</p>`}</div>
+        <div class="card span2"><h3>طلابي</h3>${studs.length ? `<ul class="list">${studs.map(s => `<li class="item"><div class="grow"><b>${esc(names[s.id] || "")}</b><small>${TRACK[s.track] || ""} · ${RIW[s.riwaya] || ""}</small></div><button class="btn soft sm" data-msg="${s.id}">💬 راسل</button><button class="btn sm" data-stu="${s.id}">ملف الطالب</button></li>`).join("")}</ul>` : `<p class="empty">${pending ? "سيظهر طلابك بعد اعتماد حسابك." : "لا يوجد طلاب بعد. سيظهرون عندما يختارك الطلاب أو توزعهم الإدارة."}</p>`}</div>
         <div class="card"><h3>ساعات التدريس (آخر 8 أسابيع)</h3>${weeklyHours(sessions)}</div>
         <div class="card" id="profCard"><h3>ملفي التعليمي <a class="btn soft sm" href="teacher.html?id=${me.id}" target="_blank">عرض ملفي العام</a></h3></div>
         <div class="card" id="docsCard"><h3>وثائق الإجازة والسند ${t.ijaza_verified ? '<span class="badge ok">موثقة من الإدارة ✓</span>' : '<span class="badge warn">بانتظار مراجعة الإدارة</span>'}</h3></div>
@@ -642,6 +774,10 @@
         <label class="field">سنوات التدريس<input type="number" min="0" id="py" value="${t.years ?? ""}"></label>
         <label class="field">أقصى عدد للطلاب<input type="number" min="1" id="pm" placeholder="بلا حد" value="${t.max_students ?? ""}"></label>
       </div>
+      <div class="grid g2" style="gap:10px">
+        <label class="field">في إجازة حتى (لا حجز قبله)<input type="date" id="paw" value="${t.away_until || ""}"></label>
+        <label class="field">ملاحظة الإجازة (تظهر للطلاب)<input id="pan" maxlength="120" placeholder="مثال: سفر، أعود إن شاء الله" value="${esc(t.away_note || "")}"></label>
+      </div>
       <label class="field">الإجازة (باختصار)<input id="pi" placeholder="مثال: مجاز برواية ورش عن الشيخ فلان" value="${esc(t.ijaza || "")}"></label>
       <label class="field">السند<textarea id="psn" placeholder="اكتب سلسلة السند إن أردت">${esc(t.sanad || "")}</textarea></label>
       <label class="field">السيرة التعليمية<textarea id="pb" rows="5" placeholder="أين حفظت القرآن، المحظرة، الشيوخ، خبرتك في التدريس، طريقتك مع الطلاب">${esc(t.bio || "")}</textarea></label>
@@ -672,6 +808,7 @@
         await q(sb.from("teachers").update({
           headline: $("#ph").value.trim() || null, riwayat: chipVals("riw", pc), langs: chipVals("lng", pc), specialties: chipVals("spc", pc), accepts: chipVals("acc", pc),
           years: $("#py").value ? +$("#py").value : null, max_students: $("#pm").value ? +$("#pm").value : null,
+          away_until: $("#paw").value || null, away_note: $("#pan").value.trim() || null,
           ijaza: $("#pi").value.trim() || null, sanad: $("#psn").value.trim() || null, bio: $("#pb").value.trim() || null, video_url: v || null
         }).eq("id", me.id));
         toast("حُفظ ملفك");
@@ -749,6 +886,7 @@
     // الأحداث
     $$("[data-eval]").forEach(b => b.onclick = () => evalModal(sessions.find(s => s.id == b.dataset.eval), names));
     $$("[data-stu]").forEach(b => b.onclick = () => studentFile(b.dataset.stu, names[b.dataset.stu]));
+    $$("[data-cancel]").forEach(b => b.onclick = () => cancelSession(sessions.find(s => s.id == b.dataset.cancel), viewTeacher));
     $$("[data-missed]").forEach(b => b.onclick = async () => { await q(sb.from("sessions").update({ status: "missed" }).eq("id", b.dataset.missed)); toast("سُجل الغياب"); viewTeacher(); });
     $("#newSess").onclick = () => modal(`<h3>حصة جديدة</h3>
       <label class="field">الطالب<select id="ns">${studs.map(s => `<option value="${s.id}">${esc(names[s.id] || "")}</option>`).join("")}</select></label>
@@ -852,7 +990,7 @@
         q(sb.from("assignments").select("*").eq("user_id", sid).eq("done", false).order("created_at", { ascending: false }).limit(1)),
         q(sb.from("teacher_ratings").select("session_id").eq("rater_id", me.id))
       ]);
-      const teacher = stu && stu.teacher_id ? await q(sb.from("profiles").select("full_name").eq("id", stu.teacher_id).maybeSingle()) : null;
+      const teacher = stu && stu.teacher_id ? await q(sb.from("profiles").select("id,full_name").eq("id", stu.teacher_id).maybeSingle()) : null;
       const map = normMap(prog && prog.hizb), mem = map.filter(v => v === 2).length, rev = map.filter(v => v === 1).length;
       const st = sessionStats(sessions);
       const upcoming = sessions.filter(s => ["scheduled", "live"].includes(s.status) && new Date(s.starts_at) > Date.now() - 30 * 60e3).reverse().slice(0, 3);
@@ -860,7 +998,7 @@
       const toRate = sessions.filter(s => s.status === "completed" && !rated.has(s.id)).slice(0, 1);
       const sec = document.createElement("section"); sec.className = "card"; sec.style.marginBottom = "18px";
       sec.innerHTML = `<h3>${esc(p && p.full_name || "")} <span class="badge ${p && p.gender}">${secName(p && p.gender)}</span> <small class="badge">${TRACK[stu && stu.track] || ""}</small></h3>
-        <p class="empty">${teacher ? `${p && p.gender === "f" ? "المعلمة" : "المعلم"}: ${esc(teacher.full_name)}` : "لم يُختر المعلم بعد"}</p>
+        <p class="empty">${teacher ? `${p && p.gender === "f" ? "المعلمة" : "المعلم"}: ${esc(teacher.full_name)} <button class="btn soft sm" data-msg="${teacher.id}">💬 راسل ${p && p.gender === "f" ? "المعلمة" : "المعلم"}</button> <button class="btn soft sm" data-watch="${sid}">👁 محادثاتهما</button>` : "لم يُختر المعلم بعد"} <button class="btn soft sm" data-msg="${sid}">💬 راسل ${p && p.gender === "f" ? "ابنتك" : "ابنك"}</button></p>
         <div class="stats">
           <div class="stat"><b>${Math.round(mem / 60 * 100)}%</b><span>من القرآن</span></div>
           <div class="stat"><b>${mem}</b><span>حزبًا محفوظًا</span></div>
@@ -876,6 +1014,7 @@
           <div><h4>تطور الدرجات</h4>${lineChart(evals.filter(e => e.overall != null).map(e => ({ label: fmtD(e.created_at), v: +e.overall })))}</div>
           <div><h4>ساعات الحصص</h4>${weeklyHours(sessions)}</div>
           <div><h4>آخر ملاحظات المعلم</h4>${evals.slice(-2).reverse().map(evalBox).join("") || `<p class="empty">لا توجد بعد.</p>`}</div>
+          <div class="span2"><h4>سجل الحصص والحضور</h4><ul class="list">${sessions.filter(s => new Date(s.starts_at) <= Date.now()).slice(0, 8).map(s => sessionItem(s, teacher && teacher.full_name)).join("") || `<li class="empty">لا توجد حصص بعد.</li>`}</ul></div>
           <div class="span2"><h4>خريطة الحفظ</h4><div class="mapbox"></div></div>
         </div>`;
       $(".mapbox", sec).appendChild(hizbMap(map, false));
@@ -896,7 +1035,7 @@
       q(sb.from("profiles").select("*").order("created_at", { ascending: false })),
       q(sb.from("teachers").select("*")),
       q(sb.from("students").select("*")),
-      q(sb.from("sessions").select("id,teacher_id,student_id,status,starts_at,actual_minutes").order("starts_at", { ascending: false }).limit(2000)),
+      q(sb.from("sessions").select("id,teacher_id,student_id,status,starts_at,actual_minutes,cancelled_by,cancelled_at,teacher_joined_at").order("starts_at", { ascending: false }).limit(2000)),
       q(sb.from("teacher_ratings").select("teacher_id,stars")),
       q(sb.from("incidents").select("*").order("created_at", { ascending: false }))
     ]);
@@ -905,7 +1044,8 @@
       q(sb.from("announcements").select("*").order("created_at", { ascending: false }).limit(30)),
       q(sb.from("teacher_docs").select("id,teacher_id"))
     ]);
-    let regs = [], apps = [];
+    let regs = [], apps = [], flagged = [];
+    try { flagged = await q(sb.rpc("flagged_messages")) || []; } catch {}
     try { regs = await q(sb.from("student_registrations").select("*").order("created_at", { ascending: false }).limit(50)); } catch {}
     try { apps = await q(sb.from("teacher_applications").select("*").order("created_at", { ascending: false }).limit(50)); } catch {}
     const P = Object.fromEntries(profiles.map(p => [p.id, p]));
@@ -929,13 +1069,14 @@
         <div class="stat"><b>${openInc.length}</b><span>بلاغ مفتوح</span></div>
       </div>
       <div class="grid g2">
-        ${openInc.length ? `<div class="card span2"><h3>البلاغات المفتوحة</h3><ul class="list">${openInc.map(i => `<li class="item"><div class="grow"><b>${esc(P[i.reporter_id] && P[i.reporter_id].full_name)} · ${esc(i.kind)}</b><small>${fmtDT(i.created_at)}</small><div>${esc(i.details || "")}</div></div><button class="btn soft sm" data-close-inc="${i.id}">إغلاق</button></li>`).join("")}</ul></div>` : ""}
+        ${openInc.length ? `<div class="card span2"><h3>البلاغات المفتوحة</h3><ul class="list">${openInc.map(i => `<li class="item"><div class="grow"><b>${esc(P[i.reporter_id] && P[i.reporter_id].full_name)} · ${esc(INC[i.kind] || i.kind)}</b><small>${fmtDT(i.created_at)}</small><div>${esc(i.details || "")}</div></div><button class="btn soft sm" data-close-inc="${i.id}">إغلاق</button></li>`).join("")}</ul></div>` : ""}
+        ${flagged.length ? `<div class="card span2"><h3>رسائل تحتاج مراجعة (${flagged.length})</h3><p class="empty">رسائل فيها رقم هاتف أو رابط أو وسيلة تواصل خارجية، أو أبلغ عنها المستلم.</p><ul class="list">${flagged.slice(0, 30).map(m => `<li class="item"><div class="grow"><b>${esc(m.sender)} ← ${esc(m.recipient)}</b> ${m.reported ? '<span class="badge bad">مبلَّغ عنها</span>' : ""} ${m.flagged ? '<span class="badge warn">تواصل خارجي</span>' : ""}<small>${fmtDT(m.created_at)}</small><div>${esc(m.body)}</div></div></li>`).join("")}</ul></div>` : ""}
         <div class="card span2"><h3>طلبات المعلمين بانتظار الموافقة</h3>${pendingT.length ? `<ul class="list">${pendingT.map(t => { const p = P[t.id] || {}; return `<li class="item"><div class="grow"><b>${esc(p.full_name)}</b> <span class="badge ${p.gender}">${secName(p.gender)}</span><small>${(t.riwayat || []).map(r => RIW[r]).join("، ")} · ${t.years ?? "-"} سنة · ${esc(t.ijaza || "")} · ${esc(p.phone || "")}</small></div><button class="btn soft sm" data-docs="${t.id}">الوثائق (${docs.filter(d => d.teacher_id === t.id).length})</button><a class="btn soft sm" href="teacher.html?id=${t.id}" target="_blank">الملف</a><button class="btn sm" data-appr="${t.id}">اعتماد</button><button class="btn soft sm" data-rej="${t.id}">رفض</button></li>`; }).join("")}</ul>` : `<p class="empty">لا توجد طلبات.</p>`}</div>
         <div class="card span2"><h3>الطلاب وتوزيعهم على المعلمين</h3><div class="table-wrap"><table class="t"><thead><tr><th>الاسم</th><th>القسم</th><th>المسار</th><th>الهاتف</th><th>المعلم</th><th>الحصص</th></tr></thead><tbody>
           ${students.filter(s => (P[s.id] || {}).role === "student").map(s => { const p = P[s.id] || {}; const opts = approved.filter(t => (P[t.id] || {}).gender === p.gender); return `<tr><td>${esc(p.full_name)}</td><td><span class="badge ${p.gender}">${secName(p.gender)}</span></td><td>${TRACK[s.track] || ""}</td><td dir="ltr">${esc(p.phone || "")}</td><td><select class="inp" data-assign="${s.id}" style="min-width:150px"><option value="">بدون معلم</option>${opts.map(t => `<option value="${t.id}" ${s.teacher_id === t.id ? "selected" : ""}>${esc(P[t.id].full_name)}</option>`).join("")}</select></td><td>${sessions.filter(x => x.student_id === s.id && x.status === "completed").length}</td></tr>`; }).join("") || `<tr><td colspan="6" class="empty">لا يوجد طلاب.</td></tr>`}
         </tbody></table></div></div>
-        <div class="card span2"><h3>المعلمون المعتمدون وجودتهم</h3><div class="table-wrap"><table class="t"><thead><tr><th>الاسم</th><th>القسم</th><th>الطلاب</th><th>حصص تمت</th><th>ساعات</th><th>تقييم الحصص</th><th>تقييم الملف</th><th>موثّق</th><th>مميّز</th><th></th></tr></thead><tbody>
-          ${approved.map(t => { const p = P[t.id] || {}; const ss = sessions.filter(x => x.teacher_id === t.id && x.status === "completed"); const r = tRate(t.id); return `<tr><td>${esc(p.full_name)}</td><td><span class="badge ${p.gender}">${secName(p.gender)}</span></td><td>${students.filter(s => s.teacher_id === t.id).length}</td><td>${ss.length}</td><td>${(ss.reduce((a, x) => a + (x.actual_minutes || 0), 0) / 60).toFixed(1)}</td><td>${r !== "-" && +r < 3.5 ? `<span class="badge bad">${r}</span>` : r}</td><td>${(() => { const rv = reviews.filter(x => x.teacher_id === t.id && x.status !== "deleted"); return rv.length ? (rv.reduce((a, x) => a + x.stars, 0) / rv.length).toFixed(1) + ` (${rv.length})` : "-"; })()}</td><td><input type="checkbox" data-flag="ijaza_verified" data-tid="${t.id}" ${t.ijaza_verified ? "checked" : ""}></td><td><input type="checkbox" data-flag="featured" data-tid="${t.id}" ${t.featured ? "checked" : ""}></td><td style="white-space:nowrap"><button class="btn soft sm" data-docs="${t.id}">الوثائق</button> <a class="btn soft sm" href="teacher.html?id=${t.id}" target="_blank">الملف</a> <button class="btn soft sm" data-susp="${t.id}">إيقاف</button></td></tr>`; }).join("") || `<tr><td colspan="10" class="empty">لا يوجد.</td></tr>`}
+        <div class="card span2"><h3>المعلمون المعتمدون وجودتهم</h3><div class="table-wrap"><table class="t"><thead><tr><th>الاسم</th><th>القسم</th><th>الطلاب</th><th>حصص تمت</th><th>ساعات</th><th>تقييم الحصص</th><th>إلغاءات / تأخر</th><th>تقييم الملف</th><th>موثّق</th><th>مميّز</th><th></th></tr></thead><tbody>
+          ${approved.map(t => { const p = P[t.id] || {}; const ss = sessions.filter(x => x.teacher_id === t.id && x.status === "completed"); const r = tRate(t.id); return `<tr><td>${esc(p.full_name)}</td><td><span class="badge ${p.gender}">${secName(p.gender)}</span></td><td>${students.filter(s => s.teacher_id === t.id).length}</td><td>${ss.length}</td><td>${(ss.reduce((a, x) => a + (x.actual_minutes || 0), 0) / 60).toFixed(1)}</td><td>${r !== "-" && +r < 3.5 ? `<span class="badge bad">${r}</span>` : r}</td><td>${(() => { const c = sessions.filter(x => x.teacher_id === t.id && x.status === "cancelled" && x.cancelled_by === t.id).length; const l = sessions.filter(x => x.teacher_id === t.id && x.teacher_joined_at && new Date(x.teacher_joined_at) - new Date(x.starts_at) > 5 * 60e3).length; return `${c >= 3 ? `<span class="badge bad">${c}</span>` : c} / ${l >= 3 ? `<span class="badge bad">${l}</span>` : l}`; })()}</td><td>${(() => { const rv = reviews.filter(x => x.teacher_id === t.id && x.status !== "deleted"); return rv.length ? (rv.reduce((a, x) => a + x.stars, 0) / rv.length).toFixed(1) + ` (${rv.length})` : "-"; })()}</td><td><input type="checkbox" data-flag="ijaza_verified" data-tid="${t.id}" ${t.ijaza_verified ? "checked" : ""}></td><td><input type="checkbox" data-flag="featured" data-tid="${t.id}" ${t.featured ? "checked" : ""}></td><td style="white-space:nowrap"><button class="btn soft sm" data-docs="${t.id}">الوثائق</button> <a class="btn soft sm" href="teacher.html?id=${t.id}" target="_blank">الملف</a> <button class="btn soft sm" data-susp="${t.id}">إيقاف</button></td></tr>`; }).join("") || `<tr><td colspan="11" class="empty">لا يوجد.</td></tr>`}
         </tbody></table></div></div>
         <div class="card span2"><h3>تقييمات ملفات المعلمين</h3><p class="empty">المعلم ينشر التقييمات أو يخفيها. الإدارة ترى كل شيء، حتى المحذوف، وتستطيع استعادته.</p><div class="table-wrap"><table class="t"><thead><tr><th>المعلم</th><th>الكاتب</th><th>النجوم</th><th>التعليق</th><th>الحالة</th><th></th></tr></thead><tbody>
           ${reviews.map(r => `<tr><td>${esc((P[r.teacher_id] || {}).full_name)}</td><td>${esc((P[r.author_id] || {}).full_name)} ${r.verified ? '<span class="badge ok">طالب</span>' : ""}</td><td>${r.stars}★</td><td style="max-width:320px">${esc(r.comment || "")}${r.reply ? `<br><small>الرد: ${esc(r.reply)}</small>` : ""}</td><td><span class="badge ${r.status === "published" ? "ok" : r.status === "deleted" ? "bad" : "warn"}">${REVST[r.status]}</span></td><td style="white-space:nowrap">${r.status !== "published" ? `<button class="btn soft sm" data-rv="published" data-rid="${r.id}">نشر</button>` : ""} ${r.status !== "hidden" ? `<button class="btn soft sm" data-rv="hidden" data-rid="${r.id}">إخفاء</button>` : ""} <button class="btn soft sm" data-rvdel="${r.id}">حذف نهائي</button></td></tr>`).join("") || `<tr><td colspan="6" class="empty">لا توجد تقييمات.</td></tr>`}
@@ -946,8 +1087,8 @@
           <label class="field">يظهر لـ<select id="anA">${Object.keys(AUD).map(k => `<option value="${k}">${AUD[k]}</option>`).join("")}</select></label>
           <button class="btn" id="anS">نشر الإعلان</button>
           <ul class="list" style="margin-top:12px">${anns.map(a => `<li class="item"><div class="grow"><b>${esc(a.title)}</b><small>${AUD[a.audience]} · ${fmtD(a.created_at)}</small></div><button class="btn soft sm" data-andel="${a.id}">حذف</button></li>`).join("") || `<li class="empty">لا توجد إعلانات.</li>`}</ul></div>
-        <div class="card"><h3>كل المستخدمين (${profiles.length})</h3><input class="inp" id="uQ" placeholder="ابحث بالاسم أو الهاتف أو البلد"><div class="table-wrap" style="max-height:420px;overflow-y:auto;margin-top:8px"><table class="t"><thead><tr><th>الاسم</th><th>الدور</th><th>القسم</th><th>الهاتف</th><th>البلد</th></tr></thead><tbody id="uB">
-          ${profiles.map(p => `<tr data-u="${esc([p.full_name, p.phone, p.country].join(" ").toLowerCase())}"><td>${esc(p.full_name)}</td><td>${roleName(p.role, p.gender)}</td><td><span class="badge ${p.gender}">${secName(p.gender)}</span></td><td dir="ltr">${esc(p.phone || "")}</td><td>${esc(p.country || "")}</td></tr>`).join("")}
+        <div class="card"><h3>كل المستخدمين (${profiles.length})</h3><input class="inp" id="uQ" placeholder="ابحث بالاسم أو الهاتف أو البلد"><div class="table-wrap" style="max-height:420px;overflow-y:auto;margin-top:8px"><table class="t"><thead><tr><th>الاسم</th><th>الدور</th><th>القسم</th><th>الهاتف</th><th>البلد</th><th></th></tr></thead><tbody id="uB">
+          ${profiles.map(p => `<tr data-u="${esc([p.full_name, p.phone, p.country].join(" ").toLowerCase())}"><td>${esc(p.full_name)}</td><td>${roleName(p.role, p.gender)}</td><td><span class="badge ${p.gender}">${secName(p.gender)}</span></td><td dir="ltr">${esc(p.phone || "")}</td><td>${esc(p.country || "")}</td><td style="white-space:nowrap">${p.id !== me.id ? `<button class="btn soft sm" data-msg="${p.id}" data-mname="${esc(p.full_name)}">💬</button> <button class="btn soft sm ${p.suspended ? "" : "red-t"}" data-ususp="${p.id}" data-on="${p.suspended ? 1 : 0}">${p.suspended ? "تفعيل" : "إيقاف"}</button>` : ""}${p.suspended ? ' <span class="badge bad">موقوف</span>' : ""}${p.is_demo ? ' <span class="badge">تجريبي</span>' : ""}</td></tr>`).join("")}
         </tbody></table></div></div>
         <div class="card"><h3>طلبات التسجيل من الموقع</h3><ul class="list">${regs.length ? regs.slice(0, 15).map(r => `<li class="item"><div class="grow"><b>${esc(r.name)}</b> <span class="badge ${r.gender}">${secName(r.gender)}</span><small dir="ltr" style="text-align:end">${esc(r.contact)}</small><small>${fmtDT(r.created_at)}</small></div></li>`).join("") : `<li class="empty">لا توجد طلبات.</li>`}</ul></div>
         <div class="card"><h3>طلبات انضمام من الموقع</h3><ul class="list">${apps.length ? apps.slice(0, 15).map(r => `<li class="item"><div class="grow"><b>${esc(r.name)}</b> <span class="badge ${r.gender}">${secName(r.gender)}</span><small dir="ltr" style="text-align:end">${esc(r.contact)}</small><small>${fmtDT(r.created_at)}</small></div></li>`).join("") : `<li class="empty">لا توجد طلبات.</li>`}</ul></div>
@@ -974,6 +1115,12 @@
     };
     $$("[data-andel]").forEach(b => b.onclick = async () => { try { await q(sb.from("announcements").delete().eq("id", b.dataset.andel)); viewAdmin(); } catch (err) { toast(errText(err)); } });
     $("#uQ").oninput = e => { const v = e.target.value.trim().toLowerCase(); $$("#uB tr").forEach(tr => tr.hidden = v && !tr.dataset.u.includes(v)); };
+    $$("[data-ususp]").forEach(b => b.onclick = async () => {
+      const on = b.dataset.on === "1";
+      let reason = null;
+      if (!on) { reason = prompt("سبب الإيقاف (يراه صاحب الحساب):", "مخالفة شروط المنصة"); if (reason === null) return; }
+      try { await q(sb.from("profiles").update({ suspended: !on, suspend_reason: on ? null : reason }).eq("id", b.dataset.ususp)); toast(on ? "فُعّل الحساب" : "أُوقف الحساب"); viewAdmin(); } catch (err) { toast(errText(err)); }
+    });
     $$("[data-close-inc]").forEach(b => b.onclick = async () => { await q(sb.from("incidents").update({ status: "closed" }).eq("id", b.dataset.closeInc)); viewAdmin(); });
   }
 

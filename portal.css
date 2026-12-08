@@ -151,3 +151,48 @@ audio { width: 100%; height: 38px; }
   .g2, .g3 { grid-template-columns: 1fr; }
   .who small { display: none; }
 }
+
+/* المرحلة 2: الصور، الملف العام، الدليل، الإعلانات */
+.av { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; display: inline-grid; place-items: center; background: var(--accent); color: #fff; font-weight: 700; font-size: 17px; flex: none; vertical-align: middle; }
+.av.lg { width: 84px; height: 84px; font-size: 34px; }
+.av.xl { width: 128px; height: 128px; font-size: 52px; border: 4px solid #fff; box-shadow: 0 8px 24px -10px rgba(0,0,0,.35); }
+.av-row { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.toplink { color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14.5px; }
+.item.hl { outline: 2px solid var(--gold); }
+.ann { display: flex; gap: 12px; align-items: flex-start; background: #fff7e6; border: 1px solid #f0d9a8; border-radius: 14px; padding: 12px 16px; margin-bottom: 12px; }
+.ann .grow { flex: 1; } .ann small { color: var(--muted); display: block; }
+.dim { color: #d9d0bd; }
+.rev-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.docs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.doc { display: block; background: var(--sand); border-radius: 12px; padding: 8px; text-align: center; color: var(--ink); text-decoration: none; }
+.doc img { width: 100%; height: 120px; object-fit: cover; border-radius: 8px; }
+.doc-pdf { display: grid; place-items: center; height: 120px; font-weight: 700; font-size: 22px; color: var(--red); }
+.pub-head { background: linear-gradient(135deg, var(--ink), var(--ink-2)); color: #fff; padding: 34px 18px 70px; }
+body.sec-f .pub-head { background: linear-gradient(135deg, var(--plum), #5e2f49); }
+.pub-head h1 { color: #fff; margin: 0; }
+.pub-head p { color: #d8e4df; margin: 6px 0 0; }
+.hero { max-width: 1100px; margin: -50px auto 0; background: #fff; border-radius: 22px; padding: 22px; box-shadow: 0 20px 50px -30px rgba(0,0,0,.4); display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.hero .grow { flex: 1; min-width: 220px; }
+.hero h1 { font-size: 28px; margin: 0 0 4px; }
+.hero .sub { color: var(--muted); margin: 0 0 8px; }
+.stars-static { color: var(--gold); letter-spacing: 1px; }
+.pub-main { max-width: 1100px; margin: 18px auto 40px; padding: 0 16px; }
+.tcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.tcard { position: relative; background: #fff; border-radius: 18px; padding: 18px; border: 1px solid var(--line); text-decoration: none; color: var(--ink); display: flex; flex-direction: column; gap: 8px; transition: transform .15s, box-shadow .15s; }
+.tcard:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -22px rgba(0,0,0,.45); }
+.tcard .top { display: flex; gap: 12px; align-items: center; }
+.tcard small { color: var(--muted); }
+.ribbon { position: absolute; top: 12px; left: 12px; background: var(--gold); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.filters { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.seg { display: inline-flex; background: rgba(255,255,255,.15); border-radius: 999px; padding: 4px; margin-top: 14px; }
+.seg button { border: 0; background: transparent; color: #fff; padding: 7px 18px; border-radius: 999px; font: inherit; font-weight: 600; cursor: pointer; }
+.seg button.on { background: #fff; color: var(--ink); }
+.review { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.review:last-child { border-bottom: 0; }
+.reply { margin-top: 8px; background: var(--sand); border-radius: 10px; padding: 8px 12px; font-size: 14.5px; }
+.avail { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; font-size: 13px; }
+.avail div { background: var(--sand); border-radius: 10px; padding: 8px 4px; text-align: center; min-height: 60px; }
+.avail b { display: block; margin-bottom: 4px; }
+.avail span { display: block; color: var(--green); font-weight: 600; }
+@media (max-width: 760px) { .filters { grid-template-columns: 1fr 1fr; } .filters input { grid-column: 1 / -1; } .avail { grid-template-columns: repeat(4, 1fr); } .hero { text-align: center; justify-content: center; } }
+@media (max-width: 560px) { .topbar-in { gap: 6px; padding: 8px 10px; } .topbar .toplink, .topbar .who { display: none; } .topbar .logo { font-size: 22px; } }

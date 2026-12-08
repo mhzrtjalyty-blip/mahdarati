@@ -15,6 +15,12 @@
   const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
   const STATUS = { scheduled: "مجدولة", live: "جارية الآن", completed: "تمت", cancelled: "ملغاة", missed: "فائتة" };
   const TIPS = ["كرر اللوح 20 مرة قبل الحصة", "استمع للآيات بصوت قارئ قبل الحفظ", "راجع الحزب السابق يوميًا", "انتبه لأحكام المد", "انتبه لمخارج الحروف", "اقرأ ببطء وتدبر", "اكتب الآيات المتشابهة وقارن بينها"];
+  const SPECS = { hifz: "تحفيظ القرآن", tajwid: "التجويد", muraja: "المراجعة والتثبيت", noorania: "القاعدة النورانية", mutoon: "المتون", tafsir: "التفسير", qiraat: "القراءات", ijaza: "الإجازة بالسند" };
+  const ACCEPTS = { kids: "الأطفال", youth: "الشباب", adults: "الكبار", beginners: "المبتدئون", new: "المسلمون الجدد", special: "ذوو الاحتياجات الخاصة" };
+  const GOALS = { full: "حفظ القرآن كاملًا", parts: "حفظ أجزاء محددة", amma: "جزء عمّ", tajwid: "تحسين التلاوة والتجويد", reading: "تعلّم القراءة", revision: "مراجعة المحفوظ", ijaza: "الإجازة بالسند" };
+  const DOCK = { ijaza: "إجازة", sanad: "سند", certificate: "شهادة", other: "أخرى" };
+  const AUD = { all: "الجميع", m: "قسم الرجال", f: "قسم النساء", student: "الطلاب", teacher: "المعلمون", parent: "أولياء الأمور" };
+  const REVST = { pending: "بانتظار المراجعة", published: "منشور", hidden: "مخفي", deleted: "محذوف" };
   const ISSUES = ["ممتاز", "تأخر عن الموعد", "الاتصال كان سيئًا", "لم يشرح بوضوح", "صبور ومشجع"];
   const roleName = (r, g) => ({ student: g === "f" ? "طالبة" : "طالب", teacher: g === "f" ? "معلمة" : "معلم", parent: "ولي أمر", admin: "الإدارة" }[r] || r);
   const secName = g => g === "f" ? "قسم النساء" : "قسم الرجال";
@@ -39,7 +45,8 @@
     if (/already registered|already been registered/i.test(m)) return "هذا البريد مسجل من قبل. اضغط «دخول».";
     if (/sessions_no_double_booking|duplicate key/i.test(m)) return "هذا الموعد حُجز للتو. اختر موعدًا آخر.";
     if (/Password should be/i.test(m)) return "كلمة السر قصيرة: 8 أحرف على الأقل.";
-    if (/rate limit/i.test(m)) return "محاولات كثيرة. انتظر دقيقة ثم حاول.";
+    if (/email rate limit/i.test(m)) return "وصلنا إلى حد رسائل التأكيد المسموح به في الساعة. حاول بعد ساعة، أو اطلب من الإدارة إيقاف تأكيد البريد مؤقتًا.";
+    if (/rate limit/i.test(m)) return "محاولات كثيرة. انتظر قليلًا ثم حاول.";
     return m;
   }
   async function q(p) { const { data, error } = await p; if (error) throw error; return data; }
@@ -70,6 +77,98 @@
       const i = +b.dataset.i; arr[i] = (arr[i] + 1) % 3; draw(); onChange && onChange(arr);
     });
     return wrap;
+  }
+
+  // صور شخصية: تُصغَّر في المتصفح ثم تُرفع إلى مجلد المستخدم
+  function resizeImage(file, max = 480) {
+    return new Promise((res, rej) => {
+      const img = new Image(); const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        c.toBlob(b => b ? res(b) : rej(new Error("تعذر تجهيز الصورة")), "image/jpeg", .86);
+      };
+      img.onerror = () => rej(new Error("الملف ليس صورة صالحة")); img.src = url;
+    });
+  }
+  const urlCache = {};
+  async function signed(bucket, path) {
+    if (!path) return null;
+    const k = bucket + "/" + path; if (urlCache[k]) return urlCache[k];
+    const { data } = await sb.storage.from(bucket).createSignedUrl(path, 3600);
+    return (urlCache[k] = data ? data.signedUrl : null);
+  }
+  const initial = n => esc((String(n || "?").trim()[0]) || "?");
+  function avatarEl(name, url, cls = "") { return url ? `<img class="av ${cls}" src="${esc(url)}" alt="">` : `<span class="av ${cls}">${initial(name)}</span>`; }
+  async function uploadAvatar(file) {
+    const blob = await resizeImage(file);
+    const path = `${me.id}/avatar-${Date.now()}.jpg`;
+    await q(sb.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg", upsert: true }));
+    const old = profile.avatar_path;
+    await q(sb.from("profiles").update({ avatar_path: path }).eq("id", me.id));
+    if (old) sb.storage.from("avatars").remove([old]);
+    profile.avatar_path = path; return path;
+  }
+  const chipSet = (name, map, sel) => `<div class="chips">${Object.keys(map).map(k => `<label class="chip"><input type="checkbox" name="${name}" value="${k}" ${(sel || []).includes(k) ? "checked" : ""}>${map[k]}</label>`).join("")}</div>`;
+  const chipVals = (name, root) => $$(`input[name=${name}]:checked`, root).map(i => i.value);
+
+  // إعلانات الإدارة أعلى كل لوحة
+  async function announcements() {
+    const { data } = await sb.from("announcements").select("*").order("created_at", { ascending: false }).limit(5);
+    const seen = JSON.parse(localStorage.getItem("mahdarati-ann-seen") || "[]");
+    const list = (data || []).filter(a => profile.role === "admin" ? false : !seen.includes(a.id));
+    if (!list.length) return;
+    $("#main").insertAdjacentHTML("afterbegin", list.map(a => `<div class="ann" data-ann="${a.id}"><div class="grow"><b>📢 ${esc(a.title)}</b>${a.body ? `<div>${esc(a.body)}</div>` : ""}<small>${fmtD(a.created_at)}</small></div><button class="linkbtn" data-ann-x="${a.id}">إخفاء</button></div>`).join(""));
+    $$("[data-ann-x]").forEach(b => b.onclick = () => { seen.push(+b.dataset.annX); localStorage.setItem("mahdarati-ann-seen", JSON.stringify(seen.slice(-50))); b.closest(".ann").remove(); });
+  }
+
+  // إعدادات الحساب لكل الأدوار
+  async function settingsModal() {
+    const stu = profile.role === "student" ? await q(sb.from("students").select("*").eq("id", me.id).maybeSingle()) : null;
+    let zones = []; try { zones = Intl.supportedValuesOf("timeZone"); } catch {}
+    const tz = profile.tz && profile.tz !== "UTC" ? profile.tz : Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (zones.length && !zones.includes(tz)) zones = [tz, ...zones];
+    const av = await signed("avatars", profile.avatar_path);
+    const yr = new Date().getFullYear();
+    modal(`<h3>إعدادات حسابي</h3>
+      <div class="av-row"><span id="sAv">${avatarEl(profile.full_name, av, "lg")}</span><div><label class="btn soft sm">تغيير الصورة<input type="file" accept="image/*" id="sAvF" hidden></label>
+        <p class="empty" style="margin:6px 0 0">${profile.gender === "f" ? "صورتك لا تظهر إلا لقسم النساء والإدارة." : "تظهر صورتك لمن يحق له رؤية ملفك."}</p></div></div>
+      <label class="field">الاسم الكامل<input id="sN" value="${esc(profile.full_name)}"></label>
+      <div class="grid g2" style="gap:10px">
+        <label class="field">رقم واتساب<input id="sP" dir="ltr" value="${esc(profile.phone || "")}"></label>
+        <label class="field">بلد الإقامة<input id="sC" value="${esc(profile.country || "")}"></label>
+        <label class="field">المنطقة الزمنية${zones.length ? `<select id="sT">${zones.map(z => `<option ${z === tz ? "selected" : ""}>${z}</option>`).join("")}</select>` : `<input id="sT" dir="ltr" value="${esc(tz)}">`}</label>
+        <label class="field">سنة الميلاد<input id="sY" type="number" min="1920" max="${yr}" value="${profile.birth_year || ""}"></label>
+      </div>
+      ${stu ? `<h4>أهدافي في الحفظ</h4>
+        <label class="field">هدفي<select id="sG"><option value="">اختر</option>${Object.keys(GOALS).map(k => `<option value="${k}" ${stu.goal === k ? "selected" : ""}>${GOALS[k]}</option>`).join("")}</select></label>
+        <label class="field">مقدار الحفظ اليومي الذي أستطيعه<input id="sD" placeholder="مثال: 5 أسطر، أو ثمن حزب" value="${esc(stu.daily_target || "")}"></label>
+        <label class="field">ملاحظات لمعلمي<textarea id="sNo" placeholder="أوقات الحفظ المناسبة، صعوبات، أي شيء تريد أن يعرفه معلمك">${esc(stu.notes || "")}</textarea></label>` : ""}
+      <h4>تغيير كلمة السر</h4>
+      <label class="field">كلمة سر جديدة (اتركها فارغة إن لم ترد تغييرها)<input id="sPw" type="password" dir="ltr" minlength="8" autocomplete="new-password"></label>
+      <div id="sM"></div>
+      <div class="modal-actions"><button class="btn soft" data-close>إغلاق</button><button class="btn" id="sS">حفظ</button></div>`, (box, close) => {
+      $("#sAvF", box).onchange = async e => {
+        const f = e.target.files[0]; if (!f) return;
+        try { msg($("#sM", box), "جارٍ رفع الصورة…", "info"); await uploadAvatar(f); const u = await signed("avatars", profile.avatar_path); $("#sAv", box).innerHTML = avatarEl(profile.full_name, u, "lg"); setWho(); msg($("#sM", box), "حُفظت الصورة", "ok"); }
+        catch (err) { msg($("#sM", box), errText(err)); }
+      };
+      $("#sS", box).onclick = async () => {
+        try {
+          const upd = { full_name: $("#sN", box).value.trim() || profile.full_name, phone: $("#sP", box).value.trim() || null, country: $("#sC", box).value.trim() || null, tz: $("#sT", box).value, birth_year: +$("#sY", box).value || null };
+          await q(sb.from("profiles").update(upd).eq("id", me.id)); Object.assign(profile, upd);
+          if (stu) await q(sb.from("students").update({ goal: $("#sG", box).value || null, daily_target: $("#sD", box).value.trim() || null, notes: $("#sNo", box).value.trim() || null }).eq("id", me.id));
+          const pw = $("#sPw", box).value; if (pw) await q(sb.auth.updateUser({ password: pw }));
+          close(); toast("حُفظت إعداداتك"); setWho(); boot();
+        } catch (err) { msg($("#sM", box), errText(err)); }
+      };
+    });
+  }
+  async function setWho() {
+    $("#whoName").textContent = profile.full_name || me.email;
+    const u = await signed("avatars", profile.avatar_path);
+    $("#whoAv").innerHTML = avatarEl(profile.full_name, u);
   }
 
   // رسم خطي بسيط للدرجات (0 إلى 10)
@@ -191,12 +290,15 @@
     }
     $("#authView").hidden = true; $("#appView").hidden = false;
     document.body.classList.toggle("sec-f", profile.gender === "f");
-    $("#whoName").textContent = profile.full_name || me.email;
+    setWho();
+    $("#settingsBtn").onclick = settingsModal;
     $("#whoRole").textContent = roleName(profile.role, profile.gender);
     $("#whoSec").textContent = secName(profile.gender);
     $("#whoSec").className = "badge " + profile.gender;
     const views = { student: viewStudent, teacher: viewTeacher, parent: viewParent, admin: viewAdmin };
-    try { await (views[profile.role] || viewStudent)(); }
+    const want = new URLSearchParams(location.search).get("teacher");
+    if (want) { localStorage.setItem("mahdarati-want-teacher", want); history.replaceState(null, "", "portal.html"); }
+    try { await (views[profile.role] || viewStudent)(); announcements(); }
     catch (err) { $("#main").innerHTML = `<div class="msg err">${esc(errText(err))}</div>`; console.error(err); }
   }
 
@@ -259,14 +361,15 @@
     // المعلم
     const tc = $("#teacherCard");
     if (teacher) {
-      tc.innerHTML = `<h3>${profile.gender === "f" ? "معلمتي" : "معلمي"}</h3><div class="item"><div class="grow"><b>${esc(teacher.full_name)}</b><small>${(tinfo && tinfo.riwayat || []).map(r => RIW[r]).join("، ")}</small><small>${(tinfo && tinfo.langs || []).map(l => LANGS[l] || l).join("، ")}</small></div></div>`;
+      tc.innerHTML = `<h3>${profile.gender === "f" ? "معلمتي" : "معلمي"}</h3><div class="item"><div class="grow"><b><a href="teacher.html?id=${teacher.id}">${esc(teacher.full_name)}</a></b><small>${(tinfo && tinfo.riwayat || []).map(r => RIW[r]).join("، ")}</small><small>${(tinfo && tinfo.langs || []).map(l => LANGS[l] || l).join("، ")}</small></div></div><p style="margin-top:10px"><a class="btn soft sm" href="teacher.html?id=${teacher.id}">الملف الشخصي</a> <a class="btn gold sm" href="teacher.html?id=${teacher.id}#review">اكتب رأيك في ${profile.gender === "f" ? "معلمتك" : "معلمك"}</a></p>`;
     } else {
-      const ts = await q(sb.from("teachers").select("*").eq("status", "approved"));
+      const want = localStorage.getItem("mahdarati-want-teacher");
+      const ts = (await q(sb.from("teachers").select("*").eq("status", "approved"))).sort((a, b) => (b.id === want) - (a.id === want) || (b.featured - a.featured));
       const ps = ts.length ? await q(sb.from("profiles").select("id,full_name").in("id", ts.map(t => t.id))) : [];
       const nm = Object.fromEntries(ps.map(p => [p.id, p.full_name]));
-      tc.innerHTML = `<h3>اختر ${profile.gender === "f" ? "معلمتك" : "معلمك"}</h3>${ts.length ? `<ul class="list">${ts.map(t => `<li class="item"><div class="grow"><b>${esc(nm[t.id] || "")}</b><small>${(t.riwayat || []).map(r => RIW[r]).join("، ")} · ${(t.langs || []).map(l => LANGS[l] || l).join("، ")}${t.years ? ` · ${t.years} سنة خبرة` : ""}</small>${t.bio ? `<small>${esc(t.bio)}</small>` : ""}</div><button class="btn sm" data-pick="${t.id}">اختيار</button></li>`).join("")}</ul>` : `<p class="empty">لا يوجد معلمون معتمدون في قسمك بعد. ستتواصل معك الإدارة.</p>`}`;
+      tc.innerHTML = `<h3>اختر ${profile.gender === "f" ? "معلمتك" : "معلمك"}</h3>${ts.length ? `<ul class="list">${ts.map(t => `<li class="item ${t.id === want ? "hl" : ""}"><div class="grow"><b><a href="teacher.html?id=${t.id}">${esc(nm[t.id] || "")}</a>${t.ijaza_verified ? ' <span class="badge ok">إجازة موثقة</span>' : ""}${t.id === want ? ' <span class="badge warn">اخترته من الدليل</span>' : ""}</b>${t.headline ? `<small>${esc(t.headline)}</small>` : ""}<small>${(t.riwayat || []).map(r => RIW[r]).join("، ")} · ${(t.langs || []).map(l => LANGS[l] || l).join("، ")}${t.years ? ` · ${t.years} سنة خبرة` : ""}</small>${t.bio ? `<small>${esc(t.bio)}</small>` : ""}</div><a class="btn soft sm" href="teacher.html?id=${t.id}">الملف</a><button class="btn sm" data-pick="${t.id}">اختيار</button></li>`).join("")}</ul><p style="margin-top:8px"><a class="linkbtn" href="teachers.html">تصفح دليل المعلمين كاملًا</a></p>` : `<p class="empty">لا يوجد معلمون معتمدون في قسمك بعد. ستتواصل معك الإدارة.</p>`}`;
       $$("[data-pick]", tc).forEach(b => b.onclick = async () => {
-        try { await q(sb.from("students").update({ teacher_id: b.dataset.pick }).eq("id", me.id)); toast("تم اختيار المعلم"); viewStudent(); }
+        try { await q(sb.from("students").update({ teacher_id: b.dataset.pick }).eq("id", me.id)); localStorage.removeItem("mahdarati-want-teacher"); toast("تم اختيار المعلم"); viewStudent(); }
         catch (err) { toast(errText(err)); }
       });
     }
@@ -476,7 +579,9 @@
         <div class="card span2" id="recsCard"><h3>تلاوات الطلاب بانتظار التصحيح</h3>${recs.length ? "" : `<p class="empty">لا توجد تلاوات جديدة.</p>`}<ul class="list" id="recsList"></ul></div>
         <div class="card span2"><h3>طلابي</h3>${studs.length ? `<ul class="list">${studs.map(s => `<li class="item"><div class="grow"><b>${esc(names[s.id] || "")}</b><small>${TRACK[s.track] || ""} · ${RIW[s.riwaya] || ""}</small></div><button class="btn sm" data-stu="${s.id}">ملف الطالب</button></li>`).join("")}</ul>` : `<p class="empty">${pending ? "سيظهر طلابك بعد اعتماد حسابك." : "لا يوجد طلاب بعد. سيظهرون عندما يختارك الطلاب أو توزعهم الإدارة."}</p>`}</div>
         <div class="card"><h3>ساعات التدريس (آخر 8 أسابيع)</h3>${weeklyHours(sessions)}</div>
-        <div class="card" id="profCard"><h3>ملفي</h3></div>
+        <div class="card" id="profCard"><h3>ملفي التعليمي <a class="btn soft sm" href="teacher.html?id=${me.id}" target="_blank">عرض ملفي العام</a></h3></div>
+        <div class="card" id="docsCard"><h3>وثائق الإجازة والسند ${t.ijaza_verified ? '<span class="badge ok">موثقة من الإدارة ✓</span>' : '<span class="badge warn">بانتظار مراجعة الإدارة</span>'}</h3></div>
+        <div class="card" id="revCard"><h3>تقييمات ملفي العام</h3></div>
         <div class="card span2" id="slotCard"><h3>مواعيدي المتاحة أسبوعيًا <small class="badge">بتوقيتك: ${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}</small></h3></div>
       </div>`;
 
@@ -496,19 +601,105 @@
 
     // ملف المعلم
     const pc = $("#profCard");
+    const myAv = await signed("avatars", profile.avatar_path);
     pc.insertAdjacentHTML("beforeend", `
-      <div class="field">الروايات</div><div class="chips">${Object.keys(RIW).map(k => `<label class="chip"><input type="checkbox" name="riw" value="${k}" ${(t.riwayat || []).includes(k) ? "checked" : ""}>${RIW[k]}</label>`).join("")}</div>
-      <div class="field">لغات الشرح</div><div class="chips">${Object.keys(LANGS).map(k => `<label class="chip"><input type="checkbox" name="lng" value="${k}" ${(t.langs || []).includes(k) ? "checked" : ""}>${LANGS[k]}</label>`).join("")}</div>
-      <label class="field">سنوات التدريس<input type="number" min="0" id="py" value="${t.years ?? ""}"></label>
-      <label class="field">الإجازة والسند<input id="pi" value="${esc(t.ijaza || "")}"></label>
-      <label class="field">نبذة قصيرة<textarea id="pb">${esc(t.bio || "")}</textarea></label>
+      <div class="av-row"><span id="tAv">${avatarEl(profile.full_name, myAv, "lg")}</span><div><label class="btn soft sm">${profile.avatar_path ? "تغيير صورتي" : "رفع صورة شخصية"}<input type="file" accept="image/*" id="tAvF" hidden></label>
+        <p class="empty" style="margin:6px 0 0">${profile.gender === "f" ? "صورتك تظهر لقسم النساء فقط، ولا يراها الرجال." : "صورة واضحة ولائقة تزيد ثقة الطلاب."}</p></div></div>
+      <label class="field">عنوان قصير يظهر تحت اسمك<input id="ph" maxlength="90" placeholder="مثال: حافظ للقرآن بروايتي ورش وقالون، مجاز بالسند" value="${esc(t.headline || "")}"></label>
+      <div class="field">الروايات التي أُدرّسها</div>${chipSet("riw", RIW, t.riwayat)}
+      <div class="field">لغات الشرح</div>${chipSet("lng", LANGS, t.langs)}
+      <div class="field">تخصصاتي</div>${chipSet("spc", SPECS, t.specialties)}
+      <div class="field">الفئات التي أدرّسها</div>${chipSet("acc", ACCEPTS, t.accepts)}
+      <div class="grid g2" style="gap:10px">
+        <label class="field">سنوات التدريس<input type="number" min="0" id="py" value="${t.years ?? ""}"></label>
+        <label class="field">أقصى عدد للطلاب<input type="number" min="1" id="pm" placeholder="بلا حد" value="${t.max_students ?? ""}"></label>
+      </div>
+      <label class="field">الإجازة (باختصار)<input id="pi" placeholder="مثال: مجاز برواية ورش عن الشيخ فلان" value="${esc(t.ijaza || "")}"></label>
+      <label class="field">السند<textarea id="psn" placeholder="اكتب سلسلة السند إن أردت">${esc(t.sanad || "")}</textarea></label>
+      <label class="field">السيرة التعليمية<textarea id="pb" rows="5" placeholder="أين حفظت القرآن، المحظرة، الشيوخ، خبرتك في التدريس، طريقتك مع الطلاب">${esc(t.bio || "")}</textarea></label>
+      <label class="field">رابط فيديو تعريفي (اختياري)<input id="pv" dir="ltr" placeholder="https://youtube.com/..." value="${esc(t.video_url || "")}"></label>
+      <div class="field">عينة من تلاوتك (ملف صوتي، اختياري)</div>
+      <div class="rec-row"><label class="btn soft sm">اختيار ملف صوتي<input type="file" accept="audio/*" id="psF" hidden></label><span id="psS">${t.sample_path ? "✓ توجد عينة" : "لا توجد عينة"}</span></div>
       <button class="btn" id="pSave">حفظ الملف</button>`);
-    $("#pSave").onclick = async () => {
+    $("#tAvF").onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try { await uploadAvatar(f); $("#tAv").innerHTML = avatarEl(profile.full_name, await signed("avatars", profile.avatar_path), "lg"); setWho(); toast("حُفظت صورتك"); }
+      catch (err) { toast(errText(err)); }
+    };
+    $("#psF").onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      if (f.size > 8e6) { toast("الملف أكبر من 8 ميغابايت"); return; }
       try {
-        await q(sb.from("teachers").update({ riwayat: $$("input[name=riw]:checked", pc).map(i => i.value), langs: $$("input[name=lng]:checked", pc).map(i => i.value), years: $("#py").value ? +$("#py").value : null, ijaza: $("#pi").value.trim() || null, bio: $("#pb").value.trim() || null }).eq("id", me.id));
+        const path = `${me.id}/sample-${Date.now()}.${(f.name.split(".").pop() || "mp3").slice(0, 5)}`;
+        await q(sb.storage.from("avatars").upload(path, f, { contentType: f.type || "audio/mpeg" }));
+        await q(sb.from("teachers").update({ sample_path: path }).eq("id", me.id));
+        if (t.sample_path) sb.storage.from("avatars").remove([t.sample_path]);
+        t.sample_path = path; $("#psS").textContent = "✓ رُفعت العينة"; toast("رُفعت عينة التلاوة");
+      } catch (err) { toast(errText(err)); }
+    };
+    $("#pSave").onclick = async () => {
+      const v = $("#pv").value.trim();
+      if (v && !/^https:\/\//i.test(v)) { toast("رابط الفيديو يجب أن يبدأ بـ https://"); return; }
+      try {
+        await q(sb.from("teachers").update({
+          headline: $("#ph").value.trim() || null, riwayat: chipVals("riw", pc), langs: chipVals("lng", pc), specialties: chipVals("spc", pc), accepts: chipVals("acc", pc),
+          years: $("#py").value ? +$("#py").value : null, max_students: $("#pm").value ? +$("#pm").value : null,
+          ijaza: $("#pi").value.trim() || null, sanad: $("#psn").value.trim() || null, bio: $("#pb").value.trim() || null, video_url: v || null
+        }).eq("id", me.id));
         toast("حُفظ ملفك");
       } catch (err) { toast(errText(err)); }
     };
+
+    // وثائق الإجازة: خاصة بالمعلم والإدارة
+    const dc = $("#docsCard");
+    const drawDocs = async () => {
+      const docs = await q(sb.from("teacher_docs").select("*").eq("teacher_id", me.id).order("created_at", { ascending: false }));
+      $("#docList", dc).innerHTML = docs.length ? docs.map(d => `<li class="item"><div class="grow"><b>${esc(d.title || DOCK[d.kind])}</b><small>${DOCK[d.kind]} · ${fmtD(d.created_at)}</small></div><button class="btn soft sm" data-dview="${esc(d.path)}">عرض</button><button class="btn soft sm" data-ddel="${d.id}">حذف</button></li>`).join("") : `<li class="empty">لم ترفع أي وثيقة بعد.</li>`;
+      $$("[data-dview]", dc).forEach(b => b.onclick = async () => { const u = await signed("teacher-docs", b.dataset.dview); if (u) window.open(u, "_blank"); });
+      $$("[data-ddel]", dc).forEach(b => b.onclick = async () => {
+        if (!confirm("حذف هذه الوثيقة؟")) return;
+        const d = docs.find(x => x.id == b.dataset.ddel);
+        try { await q(sb.from("teacher_docs").delete().eq("id", d.id)); await sb.storage.from("teacher-docs").remove([d.path]); drawDocs(); } catch (err) { toast(errText(err)); }
+      });
+    };
+    dc.insertAdjacentHTML("beforeend", `<p class="empty">ارفع صورة إجازتك أو سندك (صورة أو PDF). لا يراها إلا أنت والإدارة. بعد المراجعة تظهر علامة «إجازة موثقة» في ملفك العام.</p>
+      <div class="grid g2" style="gap:8px"><select class="inp" id="dk">${Object.keys(DOCK).map(k => `<option value="${k}">${DOCK[k]}</option>`).join("")}</select><input class="inp" id="dt" placeholder="عنوان الوثيقة (اختياري)"></div>
+      <div class="rec-row"><label class="btn sm">اختيار ملف ورفعه<input type="file" accept="image/*,application/pdf" id="dF" hidden></label><span id="dS"></span></div>
+      <ul class="list" id="docList"></ul>`);
+    $("#dF").onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      if (f.size > 10e6) { toast("الملف أكبر من 10 ميغابايت"); return; }
+      $("#dS").textContent = "جارٍ الرفع…";
+      try {
+        const isImg = f.type.startsWith("image/");
+        const body = isImg ? await resizeImage(f, 1800) : f;
+        const path = `${me.id}/${Date.now()}.${isImg ? "jpg" : "pdf"}`;
+        await q(sb.storage.from("teacher-docs").upload(path, body, { contentType: isImg ? "image/jpeg" : f.type }));
+        await q(sb.from("teacher_docs").insert({ teacher_id: me.id, path, kind: $("#dk").value, title: $("#dt").value.trim() || null }));
+        $("#dS").textContent = "✓ رُفعت"; $("#dt").value = ""; e.target.value = ""; drawDocs();
+      } catch (err) { $("#dS").textContent = ""; toast(errText(err)); }
+    };
+    drawDocs();
+
+    // مراجعة تقييمات الملف العام: نشر أو إخفاء أو حذف، والرد
+    const rc = $("#revCard");
+    const drawRevs = async () => {
+      const revs = await q(sb.rpc("my_reviews"));
+      const pend = revs.filter(r => r.status === "pending").length;
+      rc.innerHTML = `<h3>تقييمات ملفي العام ${pend ? `<span class="badge warn">${pend} جديد</span>` : ""}</h3><p class="empty">لا يظهر أي تقييم للزوار إلا بعد أن تنشره. النجوم تُحسب في متوسطك ما لم تحذف التقييم.</p>
+        <ul class="list">${revs.length ? revs.map(r => `<li class="item review-item"><div class="grow"><b>${"★".repeat(r.stars)}<span class="dim">${"★".repeat(5 - r.stars)}</span> ${esc(r.author)} ${r.verified ? '<span class="badge ok">طالب لديك</span>' : ""} <span class="badge ${r.status === "published" ? "ok" : r.status === "pending" ? "warn" : ""}">${REVST[r.status]}</span></b>
+          ${r.comment ? `<div>${esc(r.comment)}</div>` : ""}<small>${fmtD(r.created_at)}</small>
+          <div class="rec-row" style="margin-top:6px"><input class="inp" data-reply="${r.id}" placeholder="ردّك (يظهر تحت التقييم)" value="${esc(r.reply || "")}"><button class="btn soft sm" data-rsave="${r.id}">حفظ الرد</button></div></div>
+          <div class="rev-actions">${r.status !== "published" ? `<button class="btn sm" data-rst="published" data-rid="${r.id}">نشر</button>` : ""}${r.status !== "hidden" ? `<button class="btn soft sm" data-rst="hidden" data-rid="${r.id}">إخفاء</button>` : ""}<button class="btn soft sm" data-rst="deleted" data-rid="${r.id}">حذف</button></div></li>`).join("") : `<li class="empty">لا توجد تقييمات بعد. شارك رابط ملفك مع طلابك.</li>`}</ul>`;
+      $$("[data-rst]", rc).forEach(b => b.onclick = async () => {
+        if (b.dataset.rst === "deleted" && !confirm("حذف هذا التقييم؟")) return;
+        try { await q(sb.from("teacher_reviews").update({ status: b.dataset.rst }).eq("id", b.dataset.rid)); drawRevs(); } catch (err) { toast(errText(err)); }
+      });
+      $$("[data-rsave]", rc).forEach(b => b.onclick = async () => {
+        try { await q(sb.from("teacher_reviews").update({ reply: $(`[data-reply="${b.dataset.rsave}"]`, rc).value.trim() || null }).eq("id", b.dataset.rsave)); toast("حُفظ الرد"); } catch (err) { toast(errText(err)); }
+      });
+    };
+    drawRevs();
 
     // جدول المواعيد: نعرضه بتوقيت المعلم ونحفظه بتوقيت غرينتش
     const slotSet = new Set((t.slots || []).map(s => `${s.dow}-${s.hour}`));
@@ -681,6 +872,11 @@
       q(sb.from("teacher_ratings").select("teacher_id,stars")),
       q(sb.from("incidents").select("*").order("created_at", { ascending: false }))
     ]);
+    const [reviews, anns, docs] = await Promise.all([
+      q(sb.from("teacher_reviews").select("*").order("created_at", { ascending: false }).limit(200)),
+      q(sb.from("announcements").select("*").order("created_at", { ascending: false }).limit(30)),
+      q(sb.from("teacher_docs").select("id,teacher_id"))
+    ]);
     let regs = [], apps = [];
     try { regs = await q(sb.from("student_registrations").select("*").order("created_at", { ascending: false }).limit(50)); } catch {}
     try { apps = await q(sb.from("teacher_applications").select("*").order("created_at", { ascending: false }).limit(50)); } catch {}
@@ -706,12 +902,24 @@
       </div>
       <div class="grid g2">
         ${openInc.length ? `<div class="card span2"><h3>البلاغات المفتوحة</h3><ul class="list">${openInc.map(i => `<li class="item"><div class="grow"><b>${esc(P[i.reporter_id] && P[i.reporter_id].full_name)} · ${esc(i.kind)}</b><small>${fmtDT(i.created_at)}</small><div>${esc(i.details || "")}</div></div><button class="btn soft sm" data-close-inc="${i.id}">إغلاق</button></li>`).join("")}</ul></div>` : ""}
-        <div class="card span2"><h3>طلبات المعلمين بانتظار الموافقة</h3>${pendingT.length ? `<ul class="list">${pendingT.map(t => { const p = P[t.id] || {}; return `<li class="item"><div class="grow"><b>${esc(p.full_name)}</b> <span class="badge ${p.gender}">${secName(p.gender)}</span><small>${(t.riwayat || []).map(r => RIW[r]).join("، ")} · ${t.years ?? "-"} سنة · ${esc(t.ijaza || "")} · ${esc(p.phone || "")}</small></div><button class="btn sm" data-appr="${t.id}">اعتماد</button><button class="btn soft sm" data-rej="${t.id}">رفض</button></li>`; }).join("")}</ul>` : `<p class="empty">لا توجد طلبات.</p>`}</div>
+        <div class="card span2"><h3>طلبات المعلمين بانتظار الموافقة</h3>${pendingT.length ? `<ul class="list">${pendingT.map(t => { const p = P[t.id] || {}; return `<li class="item"><div class="grow"><b>${esc(p.full_name)}</b> <span class="badge ${p.gender}">${secName(p.gender)}</span><small>${(t.riwayat || []).map(r => RIW[r]).join("، ")} · ${t.years ?? "-"} سنة · ${esc(t.ijaza || "")} · ${esc(p.phone || "")}</small></div><button class="btn soft sm" data-docs="${t.id}">الوثائق (${docs.filter(d => d.teacher_id === t.id).length})</button><a class="btn soft sm" href="teacher.html?id=${t.id}" target="_blank">الملف</a><button class="btn sm" data-appr="${t.id}">اعتماد</button><button class="btn soft sm" data-rej="${t.id}">رفض</button></li>`; }).join("")}</ul>` : `<p class="empty">لا توجد طلبات.</p>`}</div>
         <div class="card span2"><h3>الطلاب وتوزيعهم على المعلمين</h3><div class="table-wrap"><table class="t"><thead><tr><th>الاسم</th><th>القسم</th><th>المسار</th><th>الهاتف</th><th>المعلم</th><th>الحصص</th></tr></thead><tbody>
-          ${students.map(s => { const p = P[s.id] || {}; const opts = approved.filter(t => (P[t.id] || {}).gender === p.gender); return `<tr><td>${esc(p.full_name)}</td><td><span class="badge ${p.gender}">${secName(p.gender)}</span></td><td>${TRACK[s.track] || ""}</td><td dir="ltr">${esc(p.phone || "")}</td><td><select class="inp" data-assign="${s.id}" style="min-width:150px"><option value="">بدون معلم</option>${opts.map(t => `<option value="${t.id}" ${s.teacher_id === t.id ? "selected" : ""}>${esc(P[t.id].full_name)}</option>`).join("")}</select></td><td>${sessions.filter(x => x.student_id === s.id && x.status === "completed").length}</td></tr>`; }).join("") || `<tr><td colspan="6" class="empty">لا يوجد طلاب.</td></tr>`}
+          ${students.filter(s => (P[s.id] || {}).role === "student").map(s => { const p = P[s.id] || {}; const opts = approved.filter(t => (P[t.id] || {}).gender === p.gender); return `<tr><td>${esc(p.full_name)}</td><td><span class="badge ${p.gender}">${secName(p.gender)}</span></td><td>${TRACK[s.track] || ""}</td><td dir="ltr">${esc(p.phone || "")}</td><td><select class="inp" data-assign="${s.id}" style="min-width:150px"><option value="">بدون معلم</option>${opts.map(t => `<option value="${t.id}" ${s.teacher_id === t.id ? "selected" : ""}>${esc(P[t.id].full_name)}</option>`).join("")}</select></td><td>${sessions.filter(x => x.student_id === s.id && x.status === "completed").length}</td></tr>`; }).join("") || `<tr><td colspan="6" class="empty">لا يوجد طلاب.</td></tr>`}
         </tbody></table></div></div>
-        <div class="card span2"><h3>المعلمون المعتمدون وجودتهم</h3><div class="table-wrap"><table class="t"><thead><tr><th>الاسم</th><th>القسم</th><th>الطلاب</th><th>حصص تمت</th><th>ساعات</th><th>التقييم</th><th></th></tr></thead><tbody>
-          ${approved.map(t => { const p = P[t.id] || {}; const ss = sessions.filter(x => x.teacher_id === t.id && x.status === "completed"); const r = tRate(t.id); return `<tr><td>${esc(p.full_name)}</td><td><span class="badge ${p.gender}">${secName(p.gender)}</span></td><td>${students.filter(s => s.teacher_id === t.id).length}</td><td>${ss.length}</td><td>${(ss.reduce((a, x) => a + (x.actual_minutes || 0), 0) / 60).toFixed(1)}</td><td>${r !== "-" && +r < 3.5 ? `<span class="badge bad">${r}</span>` : r}</td><td><button class="btn soft sm" data-susp="${t.id}">إيقاف</button></td></tr>`; }).join("") || `<tr><td colspan="7" class="empty">لا يوجد.</td></tr>`}
+        <div class="card span2"><h3>المعلمون المعتمدون وجودتهم</h3><div class="table-wrap"><table class="t"><thead><tr><th>الاسم</th><th>القسم</th><th>الطلاب</th><th>حصص تمت</th><th>ساعات</th><th>تقييم الحصص</th><th>تقييم الملف</th><th>موثّق</th><th>مميّز</th><th></th></tr></thead><tbody>
+          ${approved.map(t => { const p = P[t.id] || {}; const ss = sessions.filter(x => x.teacher_id === t.id && x.status === "completed"); const r = tRate(t.id); return `<tr><td>${esc(p.full_name)}</td><td><span class="badge ${p.gender}">${secName(p.gender)}</span></td><td>${students.filter(s => s.teacher_id === t.id).length}</td><td>${ss.length}</td><td>${(ss.reduce((a, x) => a + (x.actual_minutes || 0), 0) / 60).toFixed(1)}</td><td>${r !== "-" && +r < 3.5 ? `<span class="badge bad">${r}</span>` : r}</td><td>${(() => { const rv = reviews.filter(x => x.teacher_id === t.id && x.status !== "deleted"); return rv.length ? (rv.reduce((a, x) => a + x.stars, 0) / rv.length).toFixed(1) + ` (${rv.length})` : "-"; })()}</td><td><input type="checkbox" data-flag="ijaza_verified" data-tid="${t.id}" ${t.ijaza_verified ? "checked" : ""}></td><td><input type="checkbox" data-flag="featured" data-tid="${t.id}" ${t.featured ? "checked" : ""}></td><td style="white-space:nowrap"><button class="btn soft sm" data-docs="${t.id}">الوثائق</button> <a class="btn soft sm" href="teacher.html?id=${t.id}" target="_blank">الملف</a> <button class="btn soft sm" data-susp="${t.id}">إيقاف</button></td></tr>`; }).join("") || `<tr><td colspan="10" class="empty">لا يوجد.</td></tr>`}
+        </tbody></table></div></div>
+        <div class="card span2"><h3>تقييمات ملفات المعلمين</h3><p class="empty">المعلم ينشر التقييمات أو يخفيها. الإدارة ترى كل شيء، حتى المحذوف، وتستطيع استعادته.</p><div class="table-wrap"><table class="t"><thead><tr><th>المعلم</th><th>الكاتب</th><th>النجوم</th><th>التعليق</th><th>الحالة</th><th></th></tr></thead><tbody>
+          ${reviews.map(r => `<tr><td>${esc((P[r.teacher_id] || {}).full_name)}</td><td>${esc((P[r.author_id] || {}).full_name)} ${r.verified ? '<span class="badge ok">طالب</span>' : ""}</td><td>${r.stars}★</td><td style="max-width:320px">${esc(r.comment || "")}${r.reply ? `<br><small>الرد: ${esc(r.reply)}</small>` : ""}</td><td><span class="badge ${r.status === "published" ? "ok" : r.status === "deleted" ? "bad" : "warn"}">${REVST[r.status]}</span></td><td style="white-space:nowrap">${r.status !== "published" ? `<button class="btn soft sm" data-rv="published" data-rid="${r.id}">نشر</button>` : ""} ${r.status !== "hidden" ? `<button class="btn soft sm" data-rv="hidden" data-rid="${r.id}">إخفاء</button>` : ""} <button class="btn soft sm" data-rvdel="${r.id}">حذف نهائي</button></td></tr>`).join("") || `<tr><td colspan="6" class="empty">لا توجد تقييمات.</td></tr>`}
+        </tbody></table></div></div>
+        <div class="card"><h3>إعلان جديد</h3>
+          <label class="field">العنوان<input id="anT" maxlength="120"></label>
+          <label class="field">النص<textarea id="anB"></textarea></label>
+          <label class="field">يظهر لـ<select id="anA">${Object.keys(AUD).map(k => `<option value="${k}">${AUD[k]}</option>`).join("")}</select></label>
+          <button class="btn" id="anS">نشر الإعلان</button>
+          <ul class="list" style="margin-top:12px">${anns.map(a => `<li class="item"><div class="grow"><b>${esc(a.title)}</b><small>${AUD[a.audience]} · ${fmtD(a.created_at)}</small></div><button class="btn soft sm" data-andel="${a.id}">حذف</button></li>`).join("") || `<li class="empty">لا توجد إعلانات.</li>`}</ul></div>
+        <div class="card"><h3>كل المستخدمين (${profiles.length})</h3><input class="inp" id="uQ" placeholder="ابحث بالاسم أو الهاتف أو البلد"><div class="table-wrap" style="max-height:420px;overflow-y:auto;margin-top:8px"><table class="t"><thead><tr><th>الاسم</th><th>الدور</th><th>القسم</th><th>الهاتف</th><th>البلد</th></tr></thead><tbody id="uB">
+          ${profiles.map(p => `<tr data-u="${esc([p.full_name, p.phone, p.country].join(" ").toLowerCase())}"><td>${esc(p.full_name)}</td><td>${roleName(p.role, p.gender)}</td><td><span class="badge ${p.gender}">${secName(p.gender)}</span></td><td dir="ltr">${esc(p.phone || "")}</td><td>${esc(p.country || "")}</td></tr>`).join("")}
         </tbody></table></div></div>
         <div class="card"><h3>طلبات التسجيل من الموقع</h3><ul class="list">${regs.length ? regs.slice(0, 15).map(r => `<li class="item"><div class="grow"><b>${esc(r.name)}</b> <span class="badge ${r.gender}">${secName(r.gender)}</span><small dir="ltr" style="text-align:end">${esc(r.contact)}</small><small>${fmtDT(r.created_at)}</small></div></li>`).join("") : `<li class="empty">لا توجد طلبات.</li>`}</ul></div>
         <div class="card"><h3>طلبات انضمام من الموقع</h3><ul class="list">${apps.length ? apps.slice(0, 15).map(r => `<li class="item"><div class="grow"><b>${esc(r.name)}</b> <span class="badge ${r.gender}">${secName(r.gender)}</span><small dir="ltr" style="text-align:end">${esc(r.contact)}</small><small>${fmtDT(r.created_at)}</small></div></li>`).join("") : `<li class="empty">لا توجد طلبات.</li>`}</ul></div>
@@ -726,7 +934,35 @@
     $$("[data-assign]").forEach(sel => sel.onchange = async () => {
       try { await q(sb.from("students").update({ teacher_id: sel.value || null }).eq("id", sel.dataset.assign)); toast("حُفظ التوزيع"); } catch (err) { toast(errText(err)); }
     });
+    $$("[data-docs]").forEach(b => b.onclick = () => docsModal(b.dataset.docs, P[b.dataset.docs], teachers.find(t => t.id === b.dataset.docs)));
+    $$("[data-flag]").forEach(c => c.onchange = async () => {
+      try { await q(sb.from("teachers").update({ [c.dataset.flag]: c.checked }).eq("id", c.dataset.tid)); toast("حُفظ"); } catch (err) { c.checked = !c.checked; toast(errText(err)); }
+    });
+    $$("[data-rv]").forEach(b => b.onclick = async () => { try { await q(sb.from("teacher_reviews").update({ status: b.dataset.rv }).eq("id", b.dataset.rid)); viewAdmin(); } catch (err) { toast(errText(err)); } });
+    $$("[data-rvdel]").forEach(b => b.onclick = async () => { if (!confirm("حذف التقييم نهائيًا؟")) return; try { await q(sb.from("teacher_reviews").delete().eq("id", b.dataset.rvdel)); viewAdmin(); } catch (err) { toast(errText(err)); } });
+    $("#anS").onclick = async () => {
+      const title = $("#anT").value.trim(); if (!title) { toast("اكتب عنوان الإعلان"); return; }
+      try { await q(sb.from("announcements").insert({ title, body: $("#anB").value.trim() || null, audience: $("#anA").value })); toast("نُشر الإعلان"); viewAdmin(); } catch (err) { toast(errText(err)); }
+    };
+    $$("[data-andel]").forEach(b => b.onclick = async () => { try { await q(sb.from("announcements").delete().eq("id", b.dataset.andel)); viewAdmin(); } catch (err) { toast(errText(err)); } });
+    $("#uQ").oninput = e => { const v = e.target.value.trim().toLowerCase(); $$("#uB tr").forEach(tr => tr.hidden = v && !tr.dataset.u.includes(v)); };
     $$("[data-close-inc]").forEach(b => b.onclick = async () => { await q(sb.from("incidents").update({ status: "closed" }).eq("id", b.dataset.closeInc)); viewAdmin(); });
+  }
+
+  // وثائق معلم: مراجعة الإدارة وتوثيق الإجازة
+  async function docsModal(tid, p, t) {
+    const docs = await q(sb.from("teacher_docs").select("*").eq("teacher_id", tid).order("created_at", { ascending: false }));
+    const urls = await Promise.all(docs.map(d => signed("teacher-docs", d.path)));
+    modal(`<h3>وثائق ${esc(p && p.full_name)}</h3>
+      ${t && t.ijaza ? `<p><b>الإجازة:</b> ${esc(t.ijaza)}</p>` : ""}${t && t.sanad ? `<p><b>السند:</b> ${esc(t.sanad)}</p>` : ""}
+      <div class="docs-grid">${docs.length ? docs.map((d, i) => `<a class="doc" href="${esc(urls[i] || "#")}" target="_blank">${d.path.endsWith(".pdf") ? `<span class="doc-pdf">PDF</span>` : `<img src="${esc(urls[i] || "")}" alt="">`}<small>${esc(d.title || DOCK[d.kind])}</small></a>`).join("") : `<p class="empty">لم يرفع المعلم أي وثيقة.</p>`}</div>
+      <label class="chip" style="margin-top:12px"><input type="checkbox" id="dvV" ${t && t.ijaza_verified ? "checked" : ""}>الإجازة موثقة (تظهر علامة في ملفه العام)</label>
+      <label class="chip"><input type="checkbox" id="dvF" ${t && t.featured ? "checked" : ""}>معلم مميز (يظهر أولًا في الدليل)</label>
+      <div class="modal-actions"><button class="btn soft" data-close>إغلاق</button><button class="btn" id="dvS">حفظ</button></div>`, (box, close) => {
+      $("#dvS", box).onclick = async () => {
+        try { await q(sb.from("teachers").update({ ijaza_verified: $("#dvV", box).checked, featured: $("#dvF", box).checked }).eq("id", tid)); close(); toast("حُفظ"); viewAdmin(); } catch (err) { toast(errText(err)); }
+      };
+    });
   }
 
   boot();

@@ -68,32 +68,66 @@
           <path d="M60 600V250C60 120 160 40 260 40s200 80 200 210v350" fill="none" stroke="#d9a95b" stroke-width="3"/>
           <path d="M76 600V252C76 132 168 56 260 56s184 76 184 196v348" fill="none" stroke="#d9a95b" stroke-opacity=".35" stroke-width="1.5"/>
 
-          <!-- اللوح -->
-          <g transform="rotate(-7 260 330)" filter="url(#shadow)">
-            <path d="M222 70h76a18 18 0 0 1 18 18v40h40a20 20 0 0 1 20 20v330a26 26 0 0 1-26 26H170a26 26 0 0 1-26-26V148a20 20 0 0 1 20-20h40V88a18 18 0 0 1 18-18z" fill="url(#woodEdge)" transform="translate(5 6)"/>
-            <path d="M222 70h76a18 18 0 0 1 18 18v40h40a20 20 0 0 1 20 20v330a26 26 0 0 1-26 26H170a26 26 0 0 1-26-26V148a20 20 0 0 1 20-20h40V88a18 18 0 0 1 18-18z" fill="url(#wood)"/>
-            <circle cx="260" cy="96" r="8" fill="#5e3b19"/>
-            <g fill="none" stroke="#7a4f24" stroke-opacity=".22" stroke-width="1.2">
-              <path d="M150 190c40 10 80-6 120 4s80 14 110 2"/><path d="M150 300c50-12 90 8 130 0s70-10 100 4"/><path d="M150 420c40 8 90-10 130-2s60 12 100-2"/><path d="M230 82c10 20 40 22 60 6"/>
+          <!-- اللوح الموريتاني: خشب خام بقمة مقوسة، وكتابة بالحبر الأسود فوق آثار ما مُحي -->
+          <g transform="rotate(-6 260 300)" filter="url(#shadow)">
+            <defs>
+              <clipPath id="lawhClip"><path d="M150 178A110 128 0 0 1 370 178L363 498Q362 522 340 522H180Q158 522 157 498Z"/></clipPath>
+              <linearGradient id="lawhWood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a06a33"/><stop offset=".16" stop-color="#c99556"/><stop offset=".5" stop-color="#d8a967"/><stop offset=".84" stop-color="#c38e50"/><stop offset="1" stop-color="#96622e"/></linearGradient>
+              <radialGradient id="lawhWash" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#efcf96" stop-opacity=".35"/><stop offset="1" stop-color="#f1d9ae" stop-opacity="0"/></radialGradient>
+              <filter id="ink" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="1" seed="3"/><feDisplacementMap in="SourceGraphic" scale="1.4"/></filter>
+              <filter id="erased"><feGaussianBlur stdDeviation="1.6"/></filter>
+            </defs>
+            <!-- سُمك اللوح -->
+            <path d="M150 178A110 128 0 0 1 370 178L363 498Q362 522 340 522H180Q158 522 157 498Z" fill="#7a4f26" transform="translate(6 7)"/>
+            <path d="M150 178A110 128 0 0 1 370 178L363 498Q362 522 340 522H180Q158 522 157 498Z" fill="url(#lawhWood)"/>
+            <g clip-path="url(#lawhClip)">
+              <rect x="140" y="40" width="240" height="490" fill="url(#lawhWash)"/>
+              <!-- عروق الخشب -->
+              <g fill="none" stroke="#8a5d2e" stroke-width="1.1">
+                <path d="M172 60c-4 80 6 160-2 240s4 150 0 230" stroke-opacity=".18"/>
+                <path d="M196 50c6 90-6 170 2 250s-4 140 2 230" stroke-opacity=".12"/>
+                <path d="M228 45c-5 100 5 180-3 260s5 130 0 225" stroke-opacity=".1"/>
+                <path d="M292 45c5 90-5 180 3 260s-4 140 1 225" stroke-opacity=".1"/>
+                <path d="M324 50c-6 90 6 170-2 250s4 140-2 230" stroke-opacity=".13"/>
+                <path d="M350 60c4 80-6 160 2 240s-4 150 0 230" stroke-opacity=".18"/>
+              </g>
+              <!-- بقع المحو بالماء -->
+              <g fill="#ecca90" opacity=".28" filter="url(#erased)"><ellipse cx="215" cy="478" rx="40" ry="18"/><ellipse cx="305" cy="252" rx="34" ry="12"/></g>
+              <!-- آثار كتابة قديمة مُحيت -->
+              <g font-family="'Amiri',serif" font-size="16" fill="#5e3b19" opacity=".22" filter="url(#erased)" direction="rtl" text-anchor="start">
+                <text x="352" y="214">وَٱلضُّحَىٰ وَٱلَّيْلِ إِذَا سَجَىٰ</text>
+                <text x="350" y="300">مَا وَدَّعَكَ رَبُّكَ وَمَا قَلَىٰ</text>
+                <text x="354" y="390">وَلَلْءَاخِرَةُ خَيْرٌ لَّكَ</text>
+                <text x="348" y="460">أَلَمْ نَشْرَحْ لَكَ صَدْرَكَ</text>
+                <text x="346" y="496">وَوَضَعْنَا عَنكَ وِزْرَكَ</text>
+              </g>
+              <!-- حواف داكنة من كثرة الاستعمال -->
+              <path d="M150 178A110 128 0 0 1 370 178L363 498Q362 522 340 522H180Q158 522 157 498Z" fill="none" stroke="#7a4f26" stroke-opacity=".45" stroke-width="9"/>
             </g>
-            <g font-family="'Amiri Quran','Amiri',serif" fill="#2a170a" text-anchor="middle" direction="rtl">
-              <text x="260" y="176" font-size="17" fill="#6b3d17">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</text>
-              <text x="260" y="226" font-size="21">ٱقْرَأْ بِٱسْمِ رَبِّكَ ٱلَّذِى خَلَقَ ﴿١﴾</text>
-              <text x="260" y="276" font-size="21">خَلَقَ ٱلْإِنسَٰنَ مِنْ عَلَقٍ ﴿٢﴾</text>
-              <text x="260" y="326" font-size="21">ٱقْرَأْ وَرَبُّكَ ٱلْأَكْرَمُ ﴿٣﴾</text>
-              <text x="260" y="376" font-size="21">ٱلَّذِى عَلَّمَ بِٱلْقَلَمِ ﴿٤﴾</text>
-              <text x="260" y="426" font-size="21">عَلَّمَ ٱلْإِنسَٰنَ مَا لَمْ يَعْلَمْ ﴿٥﴾</text>
+            <path d="M150 178A110 128 0 0 1 370 178L363 498Q362 522 340 522H180Q158 522 157 498Z" fill="none" stroke="#5e3b19" stroke-opacity=".55" stroke-width="1.5"/>
+            <!-- ثقب التعليق -->
+            <circle cx="260" cy="82" r="5.5" fill="#3b2312"/><circle cx="259" cy="81" r="5.5" fill="none" stroke="#f1d9ae" stroke-opacity=".35"/>
+            <!-- الكتابة بالحبر: سورة العلق 1-5 -->
+            <g font-family="'Amiri Quran','Amiri',serif" fill="#1d1208" direction="rtl" text-anchor="start" filter="url(#ink)">
+              <text x="330" y="132" font-size="14.5" fill="#3a2410" transform="rotate(.6 260 132)">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</text>
+              <text x="348" y="182" font-size="19.5" transform="rotate(-.8 260 182)">ٱقْرَأْ بِٱسْمِ رَبِّكَ ٱلَّذِى خَلَقَ</text>
+              <text x="350" y="228" font-size="19.5" transform="rotate(.5 260 228)">﴿١﴾ خَلَقَ ٱلْإِنسَٰنَ مِنْ عَلَقٍ</text>
+              <text x="349" y="274" font-size="19.5" transform="rotate(-.6 260 274)">﴿٢﴾ ٱقْرَأْ وَرَبُّكَ ٱلْأَكْرَمُ</text>
+              <text x="351" y="320" font-size="19.5" transform="rotate(.7 260 320)">﴿٣﴾ ٱلَّذِى عَلَّمَ بِٱلْقَلَمِ ﴿٤﴾</text>
+              <text x="349" y="366" font-size="19.5" transform="rotate(-.5 260 366)">عَلَّمَ ٱلْإِنسَٰنَ مَا لَمْ</text>
+              <text x="350" y="412" font-size="19.5" transform="rotate(.4 260 412)">يَعْلَمْ ﴿٥﴾</text>
             </g>
-            <path d="M176 448c30-6 60 4 90-2s50-6 80 0" fill="none" stroke="#2a170a" stroke-opacity=".5" stroke-width="1.4" stroke-dasharray="2 5"/>
+            <!-- علامة الحفظ: خط صغير بالحبر تحت آخر ما كُتب -->
+            <path d="M262 428c18-3 36 2 54-1s26-2 34 0" fill="none" stroke="#1d1208" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/>
           </g>
 
           <!-- الدواة والقلم -->
-          <g transform="translate(398 452)">
+          <g transform="translate(414 494) scale(.88)">
             <path d="M-34 70c-8-24-6-48 6-62h56c12 14 14 38 6 62z" fill="url(#pot)"/>
             <ellipse cx="0" cy="8" rx="28" ry="8" fill="#2b190c"/>
             <ellipse cx="0" cy="6" rx="20" ry="5" fill="#120a04"/>
             <path d="M-30 40c20 6 40 6 60 0" stroke="#c8955a" stroke-opacity=".5" stroke-width="2" fill="none"/>
-            <g transform="rotate(-24)"><rect x="-4" y="-118" width="7" height="130" rx="3" fill="#d6b27a"/><path d="M-4 -118l3.5-14 3.5 14z" fill="#3b2312"/><path d="M-4 -60h7M-4 -20h7" stroke="#a37a3f" stroke-width="2"/></g>
+            <g transform="rotate(14)"><rect x="-4" y="-118" width="7" height="130" rx="3" fill="#d6b27a"/><path d="M-4 -118l3.5-14 3.5 14z" fill="#3b2312"/><path d="M-4 -60h7M-4 -20h7" stroke="#a37a3f" stroke-width="2"/></g>
           </g>
         </svg>
         <figcaption data-t="art_cap"></figcaption>

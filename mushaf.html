@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>المصحف الشريف | محظرتي</title>
+  <meta name="description" content="المصحف الشريف برواية ورش وقالون عن نافع وحفص عن عاصم، بخط مجمع الملك فهد لطباعة المصحف الشريف: فهرس السور والأجزاء والأحزاب، وبحث، ووضع ليلي، وعلامة «وقفت هنا».">
+  <link rel="canonical" href="https://mahdarati.vercel.app/mushaf">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="محظرتي">
+  <meta property="og:title" content="المصحف الشريف | محظرتي">
+  <meta property="og:description" content="المصحف برواية ورش وقالون وحفص بخط مجمع الملك فهد.">
+  <meta property="og:url" content="https://mahdarati.vercel.app/mushaf">
+  <meta property="og:image" content="https://mahdarati.vercel.app/icon-512.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#0f2e28">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="portal.css">
+  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="mushaf.css">
+</head>
+<body class="mushaf-body">
+  <a class="sr" href="#main">تخطَّ إلى المصحف</a>
+  <header id="siteHead"></header>
+
+  <div class="m-bar" role="toolbar" aria-label="أدوات المصحف">
+    <div class="m-bar-in">
+      <button class="m-btn" id="mIdx" aria-expanded="false" aria-controls="mPanel">☰ <span class="hide-xs">الفهرس</span></button>
+      <label class="m-riw"><span class="sr">الرواية</span>
+        <select id="mRiw">
+          <option value="warsh">ورش عن نافع</option>
+          <option value="qalun">قالون عن نافع</option>
+          <option value="hafs">حفص عن عاصم</option>
+        </select>
+      </label>
+      <form class="m-search" id="mSearchF" role="search"><input id="mQ" type="search" placeholder="ابحث في القرآن…" aria-label="بحث في القرآن" autocomplete="off"></form>
+      <div class="m-tools">
+        <button class="m-btn" id="mSmall" title="تصغير الخط" aria-label="تصغير الخط">ا−</button>
+        <button class="m-btn" id="mBig" title="تكبير الخط" aria-label="تكبير الخط">ا+</button>
+        <button class="m-btn" id="mNight" title="الوضع الليلي" aria-label="الوضع الليلي" aria-pressed="false">☾</button>
+        <button class="m-btn gold" id="mGoBm" title="اذهب إلى حيث وقفت" hidden>🔖 <span class="hide-xs">حيث وقفت</span></button>
+      </div>
+    </div>
+  </div>
+
+  <aside class="m-panel" id="mPanel" hidden>
+    <div class="m-panel-head">
+      <div class="tabs-pills m-tabs" role="tablist">
+        <button data-tab="s" class="on" role="tab">السور</button>
+        <button data-tab="j" role="tab">الأجزاء</button>
+        <button data-tab="h" role="tab">الأحزاب</button>
+      </div>
+      <button class="m-btn" id="mClose" aria-label="إغلاق الفهرس">✕</button>
+    </div>
+    <div class="m-goto">
+      <label>صفحة <input id="mPg" type="number" min="1" max="604" inputmode="numeric"></label>
+      <button class="btn sm" id="mPgGo">اذهب</button>
+    </div>
+    <div class="m-list" id="mList"></div>
+  </aside>
+  <div class="m-scrim" id="mScrim" hidden></div>
+
+  <main id="main" class="m-main">
+    <div class="m-note" id="mNote" hidden></div>
+    <div class="m-results" id="mRes" hidden></div>
+    <article class="m-page" id="mPage" aria-live="polite">
+      <p class="m-loading">جارٍ تحميل المصحف…</p>
+    </article>
+    <nav class="m-nav" aria-label="التنقل بين الصفحات">
+      <button class="btn soft" id="mNext">→ الصفحة التالية</button>
+      <span id="mPgInfo"></span>
+      <button class="btn soft" id="mPrev">الصفحة السابقة ←</button>
+    </nav>
+    <p class="m-credit">النص والخطوط: <b>مجمع الملك فهد لطباعة المصحف الشريف</b> بالمدينة المنورة (qurancomplex.gov.sa)، كما نشرها المجمع دون تعديل. إن وجدت خطأً فأخبرنا من صفحة <a href="contact.html">تواصل معنا</a>.</p>
+  </main>
+
+  <div class="m-pop" id="mPop" hidden role="dialog" aria-label="خيارات الآية">
+    <b id="mPopT"></b>
+    <div class="m-pop-btns">
+      <button class="btn sm gold" id="mBm">🔖 وقفت هنا</button>
+      <button class="btn sm soft" id="mCopy">نسخ الآية</button>
+      <button class="btn sm soft" id="mPopX">إغلاق</button>
+    </div>
+  </div>
+
+  <footer id="siteFoot"></footer>
+  <script src="site.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="mushaf.js"></script>
+</body>
+</html>

@@ -60,6 +60,8 @@
     return m;
   }
   function msg(el, text, kind = "err") { el.innerHTML = text ? `<div class="msg ${kind}">${esc(text)}</div>` : ""; }
+  const mushafUrl = (riw, su, a, to, lawh) => "mushaf.html?" + new URLSearchParams(Object.entries({ r: riw || "", s: su || "", a: a || "", to: to || "", lawh: lawh ? 1 : "" }).filter(([, v]) => v !== "" && v != null)).toString();
+  const bmLine = b => b && b.s ? `سورة ${esc(surahName(b.s))} · الآية ${+b.a || 1}${RIW[b.r] ? ` (${RIW[b.r]})` : ""}${b.at ? " · " + fmtD(b.at) : ""}` : "";
   const normMap = a => { const r = Array(60).fill(0); (Array.isArray(a) ? a : []).forEach((v, i) => { if (i < 60) r[i] = +v || 0; }); return r; };
 
   function hizbMap(arr, editable, onChange) {
@@ -417,7 +419,15 @@
       ${toRate.length ? `<div class="card" style="margin-bottom:16px"><h3>قيّم حصصك الأخيرة</h3><ul class="list">${toRate.map(s => `<li class="item"><div class="grow"><b>${fmtDT(s.starts_at)}</b></div><button class="btn gold sm" data-rate="${s.id}">قيّم المعلم</button></li>`).join("")}</ul></div>` : ""}
       <div class="grid g2">
         <div class="card" id="teacherCard"></div>
-        <div class="card"><h3>لوح اليوم</h3>${openLawh.length ? openLawh.map(a => `<div class="lawh-card" style="margin-bottom:8px"><b>${esc(a.surah)}</b><span>الآيات ${a.ayah_from ?? ""}${a.ayah_to ? "–" + a.ayah_to : ""}</span>${a.note ? `<div>${esc(a.note)}</div>` : ""}<div style="margin-top:6px"><button class="btn soft sm" data-done="${a.id}">حفظته ✓</button></div></div>`).join("") : `<p class="empty">لا يوجد لوح جديد من معلمك.</p>`}</div>
+        <div class="card"><h3>لوح اليوم</h3>${openLawh.length ? openLawh.map(a => `<div class="lawh-card" style="margin-bottom:8px"><b>${esc(a.surah)}</b><span>الآيات ${a.ayah_from ?? ""}${a.ayah_to ? "–" + a.ayah_to : ""}</span>${a.note ? `<div>${esc(a.note)}</div>` : ""}<div style="margin-top:6px"><button class="btn soft sm" data-done="${a.id}">حفظته ✓</button>${a.surah_no ? ` <a class="btn sm" href="${mushafUrl(stu && stu.riwaya, a.surah_no, a.ayah_from, a.ayah_to, 1)}">📖 افتح في المصحف</a>` : ""}</div></div>`).join("") : `<p class="empty">لا يوجد لوح جديد من معلمك.</p>`}</div>
+        <div class="card span2"><h3>📖 مصحفي <small class="badge">${RIW[stu && stu.riwaya] || RIW.warsh}</small></h3>
+          ${prog && prog.bookmark && prog.bookmark.s ? `<p>وقفت عند: <b>${bmLine(prog.bookmark)}</b></p>` : `<p class="empty">افتح المصحف واضغط على أي آية ثم «وقفت هنا»، فيُحفظ موضعك هنا ويراه ${profile.gender === "f" ? "معلمتك" : "معلمك"}.</p>`}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            ${prog && prog.bookmark && prog.bookmark.s ? `<a class="btn" href="mushaf.html?bm=1">أكمل من حيث وقفت</a>` : ""}
+            <a class="btn soft" href="${mushafUrl(stu && stu.riwaya)}">افتح المصحف</a>
+            <select id="mzH" aria-label="اختر الحزب" style="border:1px solid var(--line);border-radius:10px;padding:7px 8px">${Array.from({ length: 60 }, (_, i) => `<option value="${i + 1}">الحزب ${i + 1}</option>`).join("")}</select>
+            <button class="btn soft sm" id="mzGo">افتح الحزب</button>
+          </div></div>
         <div class="card span2"><h3>حصصي القادمة</h3><ul class="list">${upcoming.length ? upcoming.map(s => sessionItem(s, teacher && teacher.full_name, { cancel: true })).join("") : `<li class="empty">لا توجد حصص قادمة.</li>`}</ul><div id="bookBox"></div></div>
         <div class="card span2" id="reciteCard"><h3>اللوح الرقمي: أرسل تلاوتك للمعلم</h3></div>
         <div class="card span2"><h3>خريطة الحفظ <small class="badge" id="saveState"></small></h3><div id="mapBox"></div></div>
@@ -447,6 +457,8 @@
     // الحجز
     if (teacher && tinfo) renderBooking($("#bookBox"), tinfo, teacher);
 
+    $("#mzGo").onclick = () => { location.href = mushafUrl(stu && stu.riwaya) + "&h=" + $("#mzH").value; };
+    { const nxt = map.findIndex(v => v !== 2); if (nxt >= 0) $("#mzH").value = nxt + 1; }
     // الخريطة
     let saveT = null;
     $("#mapBox").appendChild(hizbMap(map, true, arr => {
@@ -956,7 +968,7 @@
       q(sb.from("assignments").select("*").eq("user_id", sid).order("created_at", { ascending: false }).limit(5))
     ]);
     const map = normMap(prog && prog.hizb);
-    modal(`<h3>${esc(name || "")}</h3><div id="sfMap"></div><p class="empty">يمكنك تعديل الخريطة بعد كل اختبار.</p>
+    modal(`<h3>${esc(name || "")}</h3>${prog && prog.bookmark && prog.bookmark.s ? `<p class="msg info">📖 وقف في المصحف عند: <b>${bmLine(prog.bookmark)}</b></p>` : ""}<div id="sfMap"></div><p class="empty">يمكنك تعديل الخريطة بعد كل اختبار.</p>
       <h4>تطور الدرجات</h4>${lineChart(evals.filter(e => e.overall != null).map(e => ({ label: fmtD(e.created_at), v: +e.overall })))}
       <h4>آخر الألواح</h4><ul class="list">${assigns.length ? assigns.map(a => `<li class="item"><div class="grow"><b>${esc(a.surah)} ${a.ayah_from ?? ""}${a.ayah_to ? "–" + a.ayah_to : ""}</b><small>${a.done ? "حفظه ✓" : "قيد الحفظ"}</small></div></li>`).join("") : `<li class="empty">لا يوجد.</li>`}</ul>
       <h4 style="margin-top:12px">آخر التقييمات</h4>${evals.slice(-3).reverse().map(evalBox).join("") || `<p class="empty">لا يوجد.</p>`}
@@ -1009,7 +1021,7 @@
           <div class="stat"><b>${st.attendance == null ? "-" : st.attendance + "%"}</b><span>نسبة الحضور</span></div>
         </div>
         <div class="grid g2">
-          <div><h4>أين وصل الآن</h4>${assigns[0] ? `<div class="lawh-card"><b>${esc(assigns[0].surah)}</b><span>الآيات ${assigns[0].ayah_from ?? ""}${assigns[0].ayah_to ? "–" + assigns[0].ayah_to : ""}</span></div>` : `<p class="empty">لا يوجد لوح حالي.</p>`}
+          <div><h4>أين وصل الآن</h4>${assigns[0] ? `<div class="lawh-card"><b>${esc(assigns[0].surah)}</b><span>الآيات ${assigns[0].ayah_from ?? ""}${assigns[0].ayah_to ? "–" + assigns[0].ayah_to : ""}</span></div>` : `<p class="empty">لا يوجد لوح حالي.</p>`}${prog && prog.bookmark && prog.bookmark.s ? `<p style="margin-top:8px">📖 آخر موضع في المصحف: <b>${bmLine(prog.bookmark)}</b></p>` : ""}
             <h4 style="margin-top:14px">الحصص القادمة</h4><ul class="list">${upcoming.length ? upcoming.map(s => `<li class="item"><div class="grow"><b>${fmtDT(s.starts_at)}</b></div></li>`).join("") : `<li class="empty">لا توجد.</li>`}</ul>
             ${toRate.length ? `<p style="margin-top:12px"><button class="btn gold sm" data-prate="${toRate[0].id}">قيّم آخر حصة</button></p>` : ""}</div>
           <div><h4>تطور الدرجات</h4>${lineChart(evals.filter(e => e.overall != null).map(e => ({ label: fmtD(e.created_at), v: +e.overall })))}</div>

@@ -39,7 +39,8 @@
     if (/already registered|already been registered/i.test(m)) return "هذا البريد مسجل من قبل. اضغط «دخول».";
     if (/sessions_no_double_booking|duplicate key/i.test(m)) return "هذا الموعد حُجز للتو. اختر موعدًا آخر.";
     if (/Password should be/i.test(m)) return "كلمة السر قصيرة: 8 أحرف على الأقل.";
-    if (/rate limit/i.test(m)) return "محاولات كثيرة. انتظر دقيقة ثم حاول.";
+    if (/email rate limit/i.test(m)) return "وصلنا إلى حد رسائل التأكيد المسموح به في الساعة. حاول بعد ساعة، أو اطلب من الإدارة إيقاف تأكيد البريد مؤقتًا.";
+    if (/rate limit/i.test(m)) return "محاولات كثيرة. انتظر قليلًا ثم حاول.";
     return m;
   }
   async function q(p) { const { data, error } = await p; if (error) throw error; return data; }

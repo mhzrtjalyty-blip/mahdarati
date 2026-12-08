@@ -124,6 +124,9 @@
         <p style="margin:10px 0 0">${t.reviews ? `${stars(t.rating)} <b>${t.rating}</b> <small>(${t.reviews} تقييم)</small>` : `<small class="empty">لا توجد تقييمات بعد</small>`}</p></div>
       <div>${isMe ? `<a class="btn soft" href="portal.html">تعديل ملفي</a>` : `<a class="btn" href="portal.html?teacher=${t.id}">ابدأ الحفظ مع ${teacherWord(t.gender)}</a>`}</div>`;
 
+    sb.rpc("teacher_away", { p_id: t.id }).then(({ data: aw }) => {
+      if (aw && aw.away_until) $("#hero").insertAdjacentHTML("afterend", `<p class="msg info" style="margin:12px 0">${t.gender === "f" ? "المعلمة في إجازة" : "المعلم في إجازة"} حتى ${new Date(aw.away_until).toLocaleDateString(LOC, { day: "numeric", month: "long" })}${aw.away_note ? ": " + esc(aw.away_note) : ""}. يمكنك الحجز بعد عودته.</p>`);
+    }).catch(() => {});
     $("#body").innerHTML = `
       <div class="stats">
         <div class="stat"><b>${t.years ?? "-"}</b><span>سنوات التدريس</span></div>

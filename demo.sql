@@ -191,6 +191,13 @@ begin
     insert into public.assignments (user_id, teacher_id, surah, surah_no, ayah_from, ayah_to, note, done, created_at)
       values (uid, tid, surahs[k], sno[k], 1, 10, 'كرر كل آية عشر مرات، ثم اعرضها كاملة', false, now() - interval '1 day');
 
+    -- رسائل بين الطالب ومعلمه
+    insert into public.messages (sender_id, recipient_id, body, read_at, created_at) values
+      (uid, tid, (array['السلام عليكم، هل يمكن أن نراجع سورة الملك في الحصة القادمة؟','السلام عليكم، سأتأخر عشر دقائق اليوم إن شاء الله.','السلام عليكم، أنهيت الواجب والحمد لله.'])[1 + (random() * 2)::int],
+       least(now() - interval '2 hours', joined + interval '3 days'), least(now() - interval '3 hours', joined + interval '2 days')),
+      (tid, uid, (array['وعليكم السلام، نعم إن شاء الله. كرر المقطع قبل الحصة.','وعليكم السلام، لا بأس، بارك الله فيك.','وعليكم السلام، أحسنت، واصل على هذا.'])[1 + (random() * 2)::int],
+       case when random() < 0.7 then now() - interval '1 hour' end, least(now() - interval '2 hours', joined + interval '3 days'));
+
     -- تقييم المعلم على ملفه العام (أغلب الطلاب)
     if random() < 0.7 and cnt > 0 then
       insert into public.teacher_reviews (teacher_id, author_id, stars, comment, status, reply, verified, created_at, updated_at)

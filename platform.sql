@@ -35,6 +35,10 @@ create table if not exists public.teachers (
 alter table public.profiles add column if not exists avatar_path text;
 alter table public.profiles add column if not exists birth_year int;
 alter table public.profiles add column if not exists is_demo boolean not null default false;  -- حسابات العرض التجريبي (demo.sql)
+alter table public.profiles add column if not exists suspended boolean not null default false;  -- إيقاف الحساب (الإدارة فقط)
+alter table public.profiles add column if not exists suspend_reason text;
+alter table public.teachers add column if not exists away_until date;      -- إجازة المعلم: لا حجز حتى هذا التاريخ
+alter table public.teachers add column if not exists away_note text;
 alter table public.teachers add column if not exists headline text;
 alter table public.teachers add column if not exists sanad text;
 alter table public.teachers add column if not exists specialties text[] not null default '{}';
@@ -109,6 +113,12 @@ create table if not exists public.sessions (
   room_key uuid not null default gen_random_uuid(),
   created_at timestamptz not null default now()
 );
+-- شفافية الحصة: من ألغاها ومتى، ومتى دخل كل طرف
+alter table public.sessions add column if not exists cancelled_by uuid references public.profiles(id) on delete set null;
+alter table public.sessions add column if not exists cancelled_at timestamptz;
+alter table public.sessions add column if not exists cancel_reason text;
+alter table public.sessions add column if not exists teacher_joined_at timestamptz;
+alter table public.sessions add column if not exists student_joined_at timestamptz;
 create index if not exists sessions_teacher_idx on public.sessions(teacher_id, starts_at);
 create index if not exists sessions_student_idx on public.sessions(student_id, starts_at);
 
@@ -278,8 +288,9 @@ select p.id from public.profiles p where p.role = 'student' and not exists (sele
 create or replace function public.guard_profile() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if coalesce(auth.role(), '') in ('anon','authenticated') and not public.is_admin() and (new.role is distinct from old.role or new.gender is distinct from old.gender) then
-    raise exception 'لا يمكن تغيير الدور أو القسم إلا من الإدارة';
+  if coalesce(auth.role(), '') in ('anon','authenticated') and not public.is_admin() and (new.role is distinct from old.role or new.gender is distinct from old.gender
+      or new.suspended is distinct from old.suspended or new.suspend_reason is distinct from old.suspend_reason or new.is_demo is distinct from old.is_demo) then
+    raise exception 'لا يمكن تغيير الدور أو القسم أو حالة الحساب إلا من الإدارة';
   end if;
   return new;
 end $$;
@@ -332,9 +343,29 @@ begin
     if new.starts_at < now() - interval '5 minutes' then
       raise exception 'لا يمكن حجز موعد في الماضي';
     end if;
+    if exists (select 1 from profiles where id in (new.student_id, new.teacher_id) and suspended) then
+      raise exception 'الحساب موقوف مؤقتًا. تواصل مع الإدارة';
+    end if;
+    if exists (select 1 from teachers where id = new.teacher_id and away_until is not null and new.starts_at::date <= away_until) then
+      raise exception 'المعلم في إجازة في هذا التاريخ. اختر موعدًا بعد عودته';
+    end if;
     new.status := 'scheduled';
+    new.cancelled_by := null; new.cancelled_at := null; new.teacher_joined_at := null; new.student_joined_at := null;
   end if;
-  if tg_op = 'UPDATE' and not public.is_admin() and auth.uid() = old.student_id and auth.uid() <> old.teacher_id then
+  -- تسجيل من ألغى الحصة ومتى (لا يمكن تزويره)
+  if tg_op = 'UPDATE' and new.status = 'cancelled' and old.status is distinct from 'cancelled' then
+    new.cancelled_at := now();
+    new.cancelled_by := coalesce(auth.uid(), new.cancelled_by);
+  end if;
+  if tg_op = 'UPDATE' and coalesce(auth.role(), '') in ('anon','authenticated') and not public.is_admin()
+     and coalesce(current_setting('mahdarati.sys', true), '') <> 'join' then
+    if new.teacher_joined_at is distinct from old.teacher_joined_at or new.student_joined_at is distinct from old.student_joined_at
+       or (new.status is not distinct from old.status and new.cancelled_by is distinct from old.cancelled_by) then
+      raise exception 'تعديل غير مسموح';
+    end if;
+  end if;
+  if tg_op = 'UPDATE' and not public.is_admin() and auth.uid() = old.student_id and auth.uid() <> old.teacher_id
+     and coalesce(current_setting('mahdarati.sys', true), '') <> 'join' then
     -- الطالب يستطيع الإلغاء فقط
     if new.status <> 'cancelled' or new.starts_at <> old.starts_at or new.teacher_id <> old.teacher_id then
       raise exception 'الطالب يستطيع إلغاء الحصة فقط';
@@ -389,8 +420,10 @@ end $$;
 create or replace function public.start_session(p_id bigint) returns void
 language plpgsql security definer set search_path = public as $$
 begin
+  perform set_config('mahdarati.sys', 'join', true);
   update sessions set status = 'live', started_at = coalesce(started_at, now())
   where id = p_id and (teacher_id = auth.uid() or student_id = auth.uid()) and status = 'scheduled';
+  perform set_config('mahdarati.sys', '', true);
 end $$;
 
 -- =====================================================================
@@ -818,3 +851,155 @@ language sql stable security definer set search_path = public as $$
 $$;
 grant execute on function public.public_stats() to anon, authenticated;
 grant execute on function public.public_latest_reviews(int) to anon, authenticated;
+
+
+-- =====================================================================
+-- المرحلة 3: الرسائل، الحضور، إيقاف الحسابات، إجازة المعلم
+-- =====================================================================
+
+-- تسجيل دخول كل طرف إلى غرفة الحصة (للشفافية مع ولي الأمر والإدارة)
+create or replace function public.mark_joined(p_id bigint) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform set_config('mahdarati.sys', 'join', true);
+  update sessions set teacher_joined_at = coalesce(teacher_joined_at, now()) where id = p_id and teacher_id = auth.uid();
+  update sessions set student_joined_at = coalesce(student_joined_at, now()) where id = p_id and student_id = auth.uid();
+  perform set_config('mahdarati.sys', '', true);
+end $$;
+grant execute on function public.mark_joined(bigint) to authenticated;
+
+-- الرسائل: محفوظة ولا تُحذف، يراها الطرفان وولي أمر الطالب والإدارة
+create table if not exists public.messages (
+  id bigserial primary key,
+  sender_id uuid not null references public.profiles(id) on delete cascade default auth.uid(),
+  recipient_id uuid not null references public.profiles(id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 2000),
+  read_at timestamptz,
+  flagged boolean not null default false,     -- فيه رقم هاتف أو رابط أو وسيلة تواصل خارجية
+  reported boolean not null default false,    -- أبلغ عنه المستلم
+  created_at timestamptz not null default now()
+);
+create index if not exists messages_pair_idx on public.messages (least(sender_id, recipient_id), greatest(sender_id, recipient_id), created_at);
+create index if not exists messages_unread_idx on public.messages (recipient_id) where read_at is null;
+
+-- من يحق له مراسلة من؟
+create or replace function public.can_message(a uuid, b uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select a is not null and b is not null and a <> b
+    and exists (select 1 from profiles where id = b)
+    and (
+      exists (select 1 from profiles where id = b and role = 'admin')          -- الإدارة متاحة للجميع، حتى للحساب الموقوف
+      or (not exists (select 1 from profiles where id in (a, b) and suspended) and (
+        exists (select 1 from profiles where id = a and role = 'admin')
+        or exists (select 1 from students s where (s.id = a and s.teacher_id = b) or (s.id = b and s.teacher_id = a))
+        or exists (select 1 from parent_links pl join students s on s.id = pl.student_id
+                   where (pl.parent_id = a and s.teacher_id = b) or (pl.parent_id = b and s.teacher_id = a))
+        or exists (select 1 from parent_links where (parent_id = a and student_id = b) or (parent_id = b and student_id = a))
+      ))
+    );
+$$;
+
+create or replace function public.guard_message() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare editor boolean := coalesce(auth.role(), '') not in ('anon','authenticated') or public.is_admin();
+begin
+  if tg_op = 'INSERT' then
+    if not editor then
+      new.sender_id := auth.uid();
+      if not public.can_message(new.sender_id, new.recipient_id) then
+        raise exception 'لا يمكنك مراسلة هذا الحساب';
+      end if;
+      if (select count(*) from messages where sender_id = new.sender_id and created_at > now() - interval '10 minutes') >= 30 then
+        raise exception 'أرسلت رسائل كثيرة في وقت قصير. انتظر قليلًا';
+      end if;
+      new.created_at := now(); new.read_at := null; new.reported := false;
+    end if;
+    new.body := trim(new.body);
+    new.flagged := new.body ~* '(\+?\d[\d\s().-]{7,}\d)|(https?://)|(www\.)|(wa\.me)|(t\.me)|([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})|(whats ?app)|(telegram)|(instagram)|(snapchat)|(facebook)|(واتس)|(تيليجرام|تلغرام|تليجرام)|(انستغرام|انستقرام)|(سناب)|(فيسبوك)|(ماسنجر)';
+    return new;
+  end if;
+  -- UPDATE: المستلم يعلّم الرسالة مقروءة أو يبلغ عنها فقط
+  if editor then return new; end if;
+  if auth.uid() is distinct from old.recipient_id
+     or new.body is distinct from old.body or new.sender_id is distinct from old.sender_id or new.recipient_id is distinct from old.recipient_id
+     or new.flagged is distinct from old.flagged or new.created_at is distinct from old.created_at
+     or (old.reported and not new.reported) or (old.read_at is not null and new.read_at is distinct from old.read_at) then
+    raise exception 'تعديل غير مسموح';
+  end if;
+  return new;
+end $$;
+drop trigger if exists guard_message on public.messages;
+create trigger guard_message before insert or update on public.messages for each row execute function public.guard_message();
+
+alter table public.messages enable row level security;
+drop policy if exists msg_read on public.messages;
+drop policy if exists msg_insert on public.messages;
+drop policy if exists msg_update on public.messages;
+create policy msg_read on public.messages for select to authenticated
+  using (sender_id = auth.uid() or recipient_id = auth.uid() or public.is_admin()
+         or public.is_parent_of(sender_id) or public.is_parent_of(recipient_id));
+create policy msg_insert on public.messages for insert to authenticated
+  with check (sender_id = auth.uid() and public.can_message(auth.uid(), recipient_id));
+create policy msg_update on public.messages for update to authenticated
+  using (recipient_id = auth.uid() or public.is_admin()) with check (recipient_id = auth.uid() or public.is_admin());
+grant select, insert, update on public.messages to authenticated;
+grant usage, select on sequence public.messages_id_seq to authenticated;
+
+-- قائمة من يمكنني مراسلتهم، مع آخر رسالة وعدد غير المقروء
+-- relation: teacher / student / parent / child / admin / contact
+-- النوع watch: لولي الأمر، محادثة ابنه مع معلمه (قراءة فقط)
+create or replace function public.my_contacts()
+returns table (id uuid, other_id uuid, full_name text, role text, gender text, avatar_path text, relation text,
+               unread bigint, last_body text, last_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  with me as (select auth.uid() uid),
+  c as (
+    select s.teacher_id cid, 'teacher'::text rel, null::uuid oid from students s, me where s.id = me.uid and s.teacher_id is not null
+    union select s.id, 'student', null from students s, me where s.teacher_id = me.uid
+    union select pl.parent_id, 'parent', null from parent_links pl join students s on s.id = pl.student_id, me where s.teacher_id = me.uid
+    union select pl.parent_id, 'parent', null from parent_links pl, me where pl.student_id = me.uid
+    union select pl.student_id, 'child', null from parent_links pl, me where pl.parent_id = me.uid
+    union select s.teacher_id, 'teacher', null from parent_links pl join students s on s.id = pl.student_id, me where pl.parent_id = me.uid and s.teacher_id is not null
+    union select p.id, 'admin', null from profiles p, me where p.role = 'admin' and p.id <> me.uid
+    union select case when m.sender_id = me.uid then m.recipient_id else m.sender_id end, 'contact', null
+          from messages m, me where m.sender_id = me.uid or m.recipient_id = me.uid
+    union select s.id, 'watch', s.teacher_id from parent_links pl join students s on s.id = pl.student_id, me
+          where pl.parent_id = me.uid and s.teacher_id is not null
+  ),
+  c1 as (select distinct on (cid, coalesce(oid, cid)) cid, rel, oid from c
+         order by cid, coalesce(oid, cid), case rel when 'watch' then 0 when 'contact' then 9 else 1 end)
+  select c1.cid, c1.oid,
+         case when c1.rel = 'watch' then p.full_name || ' ↔ ' || coalesce((select full_name from profiles where id = c1.oid), '') else p.full_name end,
+         p.role, p.gender, case when public.media_visible(p.id::text) then p.avatar_path end, c1.rel,
+         case when c1.rel = 'watch' then 0
+              else (select count(*) from messages m, me where m.recipient_id = me.uid and m.sender_id = c1.cid and m.read_at is null) end,
+         lm.body, lm.created_at
+  from c1 join profiles p on p.id = c1.cid
+  left join lateral (
+    select m.body, m.created_at from messages m, me
+    where (c1.rel <> 'watch' and ((m.sender_id = me.uid and m.recipient_id = c1.cid) or (m.sender_id = c1.cid and m.recipient_id = me.uid)))
+       or (c1.rel = 'watch' and ((m.sender_id = c1.cid and m.recipient_id = c1.oid) or (m.sender_id = c1.oid and m.recipient_id = c1.cid)))
+    order by m.created_at desc limit 1
+  ) lm on true
+  order by lm.created_at desc nulls last, p.full_name;
+$$;
+grant execute on function public.my_contacts() to authenticated;
+
+-- الرسائل المشبوهة أو المبلغ عنها (للإدارة)
+create or replace function public.flagged_messages()
+returns table (id bigint, sender text, recipient text, body text, flagged boolean, reported boolean, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select m.id, ps.full_name, pr.full_name, m.body, m.flagged, m.reported, m.created_at
+  from messages m join profiles ps on ps.id = m.sender_id join profiles pr on pr.id = m.recipient_id
+  where public.is_admin() and (m.flagged or m.reported)
+  order by m.created_at desc limit 200;
+$$;
+grant execute on function public.flagged_messages() to authenticated;
+
+-- إجازة المعلم تظهر في ملفه العام
+create or replace function public.teacher_away(p_id uuid) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object('away_until', away_until, 'away_note', away_note) from teachers
+  where id = p_id and away_until is not null and away_until >= current_date;
+$$;
+grant execute on function public.teacher_away(uuid) to anon, authenticated;

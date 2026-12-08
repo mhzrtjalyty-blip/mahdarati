@@ -95,6 +95,16 @@
       <p class="empty" style="margin-top:8px">الأوقات بتوقيتك: ${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}</p>`;
   }
 
+  function demoBanner(on) {
+    if (!on || document.getElementById("demoBar")) return;
+    const b = document.createElement("div");
+    b.id = "demoBar";
+    b.textContent = "عرض تجريبي: المعلمون والطلاب والتقييمات الظاهرة الآن أمثلة توضيحية وليست حسابات حقيقية.";
+    b.style.cssText = "position:sticky;top:0;z-index:100;background:#b8860b;color:#fff;text-align:center;font:600 13.5px/1.5 inherit;padding:7px 12px";
+    document.body.prepend(b);
+  }
+  sb.rpc("public_stats").then(({ data }) => demoBanner(data && data.demo)).catch(() => {});
+
   async function profilePage() {
     const id = new URLSearchParams(location.search).get("id");
     const { data: t, error } = id ? await sb.rpc("public_teacher", { p_id: id }) : { data: null };

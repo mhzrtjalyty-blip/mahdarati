@@ -34,6 +34,7 @@ create table if not exists public.teachers (
 -- إضافات ملف المعلم والطالب (المرحلة 2)
 alter table public.profiles add column if not exists avatar_path text;
 alter table public.profiles add column if not exists birth_year int;
+alter table public.profiles add column if not exists is_demo boolean not null default false;  -- حسابات العرض التجريبي (demo.sql)
 alter table public.teachers add column if not exists headline text;
 alter table public.teachers add column if not exists sanad text;
 alter table public.teachers add column if not exists specialties text[] not null default '{}';
@@ -324,7 +325,7 @@ create trigger guard_student before update on public.students for each row execu
 create or replace function public.guard_session() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if tg_op = 'INSERT' and not public.is_admin() then
+  if tg_op = 'INSERT' and coalesce(auth.role(), '') in ('anon','authenticated') and not public.is_admin() then
     if not exists (select 1 from students where id = new.student_id and teacher_id = new.teacher_id) then
       raise exception 'الحصة يجب أن تكون مع معلم الطالب';
     end if;
@@ -705,7 +706,8 @@ language sql stable security definer set search_path = public as $$
     'reviews', (select count(*) from teacher_reviews r where r.teacher_id = t.id and r.status <> 'deleted'),
     'students', (select count(*) from students s where s.teacher_id = t.id),
     'hours', (select round(coalesce(sum(actual_minutes), 0) / 60.0, 1) from sessions s where s.teacher_id = t.id and s.status = 'completed'),
-    'since', t.created_at
+    'since', t.created_at,
+    'demo', p.is_demo
   )
   from teachers t join profiles p on p.id = t.id
   where t.id = p_id and (t.status = 'approved' or t.id = auth.uid() or public.is_admin());
@@ -799,7 +801,8 @@ language sql stable security definer set search_path = public as $$
     'hours', (select round(coalesce(sum(actual_minutes), 0) / 60.0) from sessions where status = 'completed'),
     'hizb', (select count(*) from student_progress sp, jsonb_array_elements(case when jsonb_typeof(sp.hizb) = 'array' then sp.hizb else '[]'::jsonb end) e where e::text = '2'),
     'reviews', (select count(*) from teacher_reviews where status = 'published'),
-    'rating', (select round(avg(stars)::numeric, 1) from teacher_reviews where status <> 'deleted')
+    'rating', (select round(avg(stars)::numeric, 1) from teacher_reviews where status <> 'deleted'),
+    'demo', exists (select 1 from profiles where is_demo)
   );
 $$;
 

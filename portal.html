@@ -8,6 +8,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0f2e28">
   <link rel="stylesheet" href="portal.css">
 </head>
 <body>
@@ -68,7 +72,7 @@
       <span id="whoAv"></span>
       <div class="who"><b id="whoName"></b><small><span class="badge" id="whoRole"></span> <span class="badge" id="whoSec"></span></small></div>
       <button class="btn soft sm" id="msgBtn">💬 <span class="hide-sm">الرسائل</span> <span class="nbadge" id="msgN" hidden></span></button>
-      <button class="btn soft sm" id="settingsBtn">⚙ حسابي</button>
+      <button class="btn soft sm" id="settingsBtn" aria-label="حسابي">⚙ <span class="hide-sm">حسابي</span></button>
       <button class="btn soft sm" id="logoutBtn">خروج</button>
     </div>
   </header>

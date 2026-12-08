@@ -1003,3 +1003,37 @@ language sql stable security definer set search_path = public as $$
   where id = p_id and away_until is not null and away_until >= current_date;
 $$;
 grant execute on function public.teacher_away(uuid) to anon, authenticated;
+
+-- =====================================================================
+-- المرحلة 4: رسائل «تواصل معنا» من الزوار
+-- =====================================================================
+create table if not exists public.contact_messages (
+  id bigserial primary key,
+  name text not null check (char_length(name) between 1 and 80),
+  contact text not null check (char_length(contact) between 3 and 120),
+  kind text not null default 'question' check (kind in ('question','signup','teacher','suggestion','complaint','other')),
+  body text not null check (char_length(body) between 5 and 2000),
+  status text not null default 'open' check (status in ('open','closed')),
+  created_at timestamptz not null default now()
+);
+create or replace function public.guard_contact() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(auth.role(), '') in ('anon','authenticated') and not public.is_admin() then
+    if (select count(*) from contact_messages where created_at > now() - interval '10 minutes') >= 30 then
+      raise exception 'رسائل كثيرة الآن، حاول بعد دقائق';
+    end if;
+    new.status := 'open'; new.created_at := now();
+  end if;
+  return new;
+end $$;
+drop trigger if exists guard_contact on public.contact_messages;
+create trigger guard_contact before insert on public.contact_messages for each row execute function public.guard_contact();
+alter table public.contact_messages enable row level security;
+drop policy if exists contact_insert on public.contact_messages;
+drop policy if exists contact_admin on public.contact_messages;
+create policy contact_insert on public.contact_messages for insert to anon, authenticated with check (status = 'open');
+create policy contact_admin on public.contact_messages for all to authenticated using (public.is_admin()) with check (public.is_admin());
+grant insert on public.contact_messages to anon, authenticated;
+grant select, update, delete on public.contact_messages to authenticated;
+grant usage, select on sequence public.contact_messages_id_seq to anon, authenticated;

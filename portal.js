@@ -21,6 +21,7 @@
   const DOCK = { ijaza: "إجازة", sanad: "سند", certificate: "شهادة", other: "أخرى" };
   const AUD = { all: "الجميع", m: "قسم الرجال", f: "قسم النساء", student: "الطلاب", teacher: "المعلمون", parent: "أولياء الأمور" };
   const INC = { behavior: "سلوك غير لائق", absence: "غياب المعلم", technical: "مشكلة تقنية", payment: "الدفع", change_teacher: "طلب تغيير المعلم", message: "رسالة غير لائقة", late_teacher: "تأخر المعلم أو إلغاءاته", other: "أخرى" };
+  const CKIND = { question: "استفسار", signup: "التسجيل والاشتراك", teacher: "انضمام معلم", suggestion: "اقتراح", complaint: "شكوى", other: "أخرى" };
   const REVST = { pending: "بانتظار المراجعة", published: "منشور", hidden: "مخفي", deleted: "محذوف" };
   const ISSUES = ["ممتاز", "تأخر عن الموعد", "الاتصال كان سيئًا", "لم يشرح بوضوح", "صبور ومشجع"];
   const roleName = (r, g) => ({ student: g === "f" ? "طالبة" : "طالب", teacher: g === "f" ? "معلمة" : "معلم", parent: "ولي أمر", admin: "الإدارة" }[r] || r);
@@ -1046,6 +1047,8 @@
     ]);
     let regs = [], apps = [], flagged = [];
     try { flagged = await q(sb.rpc("flagged_messages")) || []; } catch {}
+    let contacts = [];
+    try { contacts = await q(sb.from("contact_messages").select("*").eq("status", "open").order("created_at", { ascending: false }).limit(50)) || []; } catch {}
     try { regs = await q(sb.from("student_registrations").select("*").order("created_at", { ascending: false }).limit(50)); } catch {}
     try { apps = await q(sb.from("teacher_applications").select("*").order("created_at", { ascending: false }).limit(50)); } catch {}
     const P = Object.fromEntries(profiles.map(p => [p.id, p]));
@@ -1071,6 +1074,7 @@
       <div class="grid g2">
         ${openInc.length ? `<div class="card span2"><h3>البلاغات المفتوحة</h3><ul class="list">${openInc.map(i => `<li class="item"><div class="grow"><b>${esc(P[i.reporter_id] && P[i.reporter_id].full_name)} · ${esc(INC[i.kind] || i.kind)}</b><small>${fmtDT(i.created_at)}</small><div>${esc(i.details || "")}</div></div><button class="btn soft sm" data-close-inc="${i.id}">إغلاق</button></li>`).join("")}</ul></div>` : ""}
         ${flagged.length ? `<div class="card span2"><h3>رسائل تحتاج مراجعة (${flagged.length})</h3><p class="empty">رسائل فيها رقم هاتف أو رابط أو وسيلة تواصل خارجية، أو أبلغ عنها المستلم.</p><ul class="list">${flagged.slice(0, 30).map(m => `<li class="item"><div class="grow"><b>${esc(m.sender)} ← ${esc(m.recipient)}</b> ${m.reported ? '<span class="badge bad">مبلَّغ عنها</span>' : ""} ${m.flagged ? '<span class="badge warn">تواصل خارجي</span>' : ""}<small>${fmtDT(m.created_at)}</small><div>${esc(m.body)}</div></div></li>`).join("")}</ul></div>` : ""}
+        ${contacts.length ? `<div class="card span2"><h3>رسائل «تواصل معنا» (${contacts.length})</h3><ul class="list">${contacts.map(c => `<li class="item"><div class="grow"><b>${esc(c.name)}</b> <span class="badge">${esc(CKIND[c.kind] || c.kind)}</span><small dir="ltr" style="text-align:end">${esc(c.contact)}</small><small>${fmtDT(c.created_at)}</small><div>${esc(c.body)}</div></div><button class="btn soft sm" data-cclose="${c.id}">تم الرد</button></li>`).join("")}</ul></div>` : ""}
         <div class="card span2"><h3>طلبات المعلمين بانتظار الموافقة</h3>${pendingT.length ? `<ul class="list">${pendingT.map(t => { const p = P[t.id] || {}; return `<li class="item"><div class="grow"><b>${esc(p.full_name)}</b> <span class="badge ${p.gender}">${secName(p.gender)}</span><small>${(t.riwayat || []).map(r => RIW[r]).join("، ")} · ${t.years ?? "-"} سنة · ${esc(t.ijaza || "")} · ${esc(p.phone || "")}</small></div><button class="btn soft sm" data-docs="${t.id}">الوثائق (${docs.filter(d => d.teacher_id === t.id).length})</button><a class="btn soft sm" href="teacher.html?id=${t.id}" target="_blank">الملف</a><button class="btn sm" data-appr="${t.id}">اعتماد</button><button class="btn soft sm" data-rej="${t.id}">رفض</button></li>`; }).join("")}</ul>` : `<p class="empty">لا توجد طلبات.</p>`}</div>
         <div class="card span2"><h3>الطلاب وتوزيعهم على المعلمين</h3><div class="table-wrap"><table class="t"><thead><tr><th>الاسم</th><th>القسم</th><th>المسار</th><th>الهاتف</th><th>المعلم</th><th>الحصص</th></tr></thead><tbody>
           ${students.filter(s => (P[s.id] || {}).role === "student").map(s => { const p = P[s.id] || {}; const opts = approved.filter(t => (P[t.id] || {}).gender === p.gender); return `<tr><td>${esc(p.full_name)}</td><td><span class="badge ${p.gender}">${secName(p.gender)}</span></td><td>${TRACK[s.track] || ""}</td><td dir="ltr">${esc(p.phone || "")}</td><td><select class="inp" data-assign="${s.id}" style="min-width:150px"><option value="">بدون معلم</option>${opts.map(t => `<option value="${t.id}" ${s.teacher_id === t.id ? "selected" : ""}>${esc(P[t.id].full_name)}</option>`).join("")}</select></td><td>${sessions.filter(x => x.student_id === s.id && x.status === "completed").length}</td></tr>`; }).join("") || `<tr><td colspan="6" class="empty">لا يوجد طلاب.</td></tr>`}
@@ -1121,6 +1125,7 @@
       if (!on) { reason = prompt("سبب الإيقاف (يراه صاحب الحساب):", "مخالفة شروط المنصة"); if (reason === null) return; }
       try { await q(sb.from("profiles").update({ suspended: !on, suspend_reason: on ? null : reason }).eq("id", b.dataset.ususp)); toast(on ? "فُعّل الحساب" : "أُوقف الحساب"); viewAdmin(); } catch (err) { toast(errText(err)); }
     });
+    $$("[data-cclose]").forEach(b => b.onclick = async () => { try { await q(sb.from("contact_messages").update({ status: "closed" }).eq("id", b.dataset.cclose)); viewAdmin(); } catch (err) { toast(errText(err)); } });
     $$("[data-close-inc]").forEach(b => b.onclick = async () => { await q(sb.from("incidents").update({ status: "closed" }).eq("id", b.dataset.closeInc)); viewAdmin(); });
   }
 

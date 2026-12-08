@@ -1,0 +1,6 @@
+# ملفات لا تُنشر على الموقع (تبقى في GitHub فقط)
+*.sql
+*.md
+*.zip
+preview.html
+.DS_Store

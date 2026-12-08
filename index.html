@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>محظرتي | تحفيظ القرآن مع شيوخ شنقيط</title>
+  <meta name="description" content="منصة شنقيطية لتحفيظ القرآن الكريم وعلومه عن بعد، بقسمين منفصلين للرجال والنساء، للجاليات في الخارج.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ===== الرأس ===== -->
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="#home" class="logo" aria-label="محظرتي">
+      <span class="logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40"><path d="M20 2l5 7.5 8.8-1.8-1.8 8.8L39.5 20 32 25l1.8 8.8-8.8-1.8L20 39.5 15 32l-8.8 1.8L8 25 .5 20 8 15 6.2 6.2 15 8z" fill="currentColor"/><rect x="13" y="12" width="14" height="17" rx="3" fill="var(--sand)"/><path d="M16 17h8M16 21h8M16 25h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </span>
+      <span class="logo-text"><b data-i18n="brand"></b><small data-i18n="brand_tag"></small></span>
+    </a>
+    <nav class="main-nav" id="mainNav">
+      <a href="#home" data-i18n="nav_home"></a>
+      <a href="#men" data-i18n="nav_men"></a>
+      <a href="#women" data-i18n="nav_women"></a>
+      <a href="#home/sciences" data-i18n="nav_sciences"></a>
+      <a href="#home/lawh" data-i18n="nav_lawh"></a>
+      <a href="#home/pricing" data-i18n="nav_pricing"></a>
+      <a href="#home/join" data-i18n="nav_join"></a>
+    </nav>
+    <div class="header-actions">
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button data-lang="ar">ع</button><button data-lang="fr">FR</button><button data-lang="en">EN</button>
+      </div>
+      <a href="#home/register" class="btn btn-primary btn-sm" data-i18n="cta_register"></a>
+      <button class="menu-toggle" id="menuToggle" aria-label="القائمة"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- ================= الصفحة الرئيسية ================= -->
+<div class="view" id="view-home">
+
+  <section class="hero">
+    <div class="container hero-inner">
+      <div class="hero-text">
+        <span class="badge" data-i18n="hero_badge"></span>
+        <h1 data-i18n="hero_title"></h1>
+        <p class="lead" data-i18n="hero_sub"></p>
+        <div class="hero-cta">
+          <a href="#home/register" class="btn btn-gold btn-lg" data-i18n="hero_cta1"></a>
+          <a href="#home/features" class="btn btn-ghost btn-lg" data-i18n="hero_cta2"></a>
+        </div>
+        <ul class="stats">
+          <li><b data-i18n="stat1_n"></b><span data-i18n="stat1"></span></li>
+          <li><b data-i18n="stat2_n"></b><span data-i18n="stat2"></span></li>
+          <li><b data-i18n="stat3_n"></b><span data-i18n="stat3"></span></li>
+          <li><b data-i18n="stat4_n"></b><span data-i18n="stat4"></span></li>
+        </ul>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="lawh-board">
+          <div class="lawh-handle"></div>
+          <div class="lawh-surface">
+            <p class="lawh-verse">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+            <p class="lawh-verse">إِنَّا أَنزَلْنَاهُ فِي لَيْلَةِ الْقَدْرِ</p>
+            <p class="lawh-verse">وَمَا أَدْرَاكَ مَا لَيْلَةُ الْقَدْرِ</p>
+            <p class="lawh-verse dim">لَيْلَةُ الْقَدْرِ خَيْرٌ مِّنْ أَلْفِ شَهْرٍ</p>
+          </div>
+        </div>
+        <div class="float-card fc-1"><span class="dot dot-green"></span><span data-i18n="map_s2"></span> · <span data-i18n="hizb"></span> 60</div>
+        <div class="float-card fc-2"><span class="rec-dot"></span><span data-i18n="lawh_wait"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- اختيار القسم -->
+  <section class="section" id="choose">
+    <div class="container">
+      <div class="section-head">
+        <h2 data-i18n="choose_title"></h2>
+        <p data-i18n="choose_sub"></p>
+      </div>
+      <div class="choose-grid">
+        <a href="#men" class="choose-card men">
+          <div class="choose-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="15" r="8"/><path d="M8 42c2-9 8-14 16-14s14 5 16 14"/></svg></div>
+          <h3 data-i18n="men_title"></h3>
+          <p data-i18n="men_desc"></p>
+          <span class="choose-link"><span data-i18n="enter_section"></span> <i class="arrow">←</i></span>
+        </a>
+        <a href="#women" class="choose-card women">
+          <div class="choose-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5c-6 0-10 5-10 11v6c0 3 2 5 4 6h12c2-1 4-3 4-6v-6c0-6-4-11-10-11z"/><path d="M8 43c2-8 8-12 16-12s14 4 16 12"/></svg></div>
+          <h3 data-i18n="women_title"></h3>
+          <p data-i18n="women_desc"></p>
+          <span class="choose-link"><span data-i18n="enter_section"></span> <i class="arrow">←</i></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- المميزات -->
+  <section class="section section-alt" id="features">
+    <div class="container">
+      <div class="section-head">
+        <h2 data-i18n="features_title"></h2>
+        <p data-i18n="features_sub"></p>
+      </div>
+      <div class="features-grid" id="featuresGrid"></div>
+    </div>
+  </section>
+
+  <!-- المسارات -->
+  <section class="section" id="tracks">
+    <div class="container">
+      <div class="section-head">
+        <h2 data-i18n="tracks_title"></h2>
+        <p data-i18n="tracks_sub"></p>
+      </div>
+      <div class="tracks-grid" id="tracksGrid"></div>
+    </div>
+  </section>
+
+  <!-- اللوح الرقمي -->
+  <section class="section section-dark" id="lawh">
+    <div class="container">
+      <div class="section-head light">
+        <h2 data-i18n="lawh_title"></h2>
+        <p data-i18n="lawh_sub"></p>
+      </div>
+      <ol class="steps">
+        <li><b>1</b><span data-i18n="lawh_steps1"></span></li>
+        <li><b>2</b><span data-i18n="lawh_steps2"></span></li>
+        <li><b>3</b><span data-i18n="lawh_steps3"></span></li>
+        <li><b>4</b><span data-i18n="lawh_steps4"></span></li>
+      </ol>
+      <div class="lawh-app">
+        <div class="lawh-controls">
+          <label><span data-i18n="lawh_surah"></span><select id="surahSelect"></select></label>
+          <div class="row-2">
+            <label><span data-i18n="lawh_from"></span><input type="number" id="ayahFrom" min="1" value="1"></label>
+            <label><span data-i18n="lawh_to"></span><input type="number" id="ayahTo" min="1" value="5"></label>
+          </div>
+          <div class="lawh-today">
+            <small data-i18n="lawh_today"></small>
+            <strong id="lawhSummary"></strong>
+          </div>
+          <div class="rec-zone">
+            <button class="btn btn-rec" id="recBtn"><span class="rec-dot"></span><span id="recLabel" data-i18n="lawh_record"></span></button>
+            <span class="rec-timer" id="recTimer">00:00</span>
+          </div>
+          <audio id="recPreview" controls hidden></audio>
+          <div class="rec-actions" id="recActions" hidden>
+            <button class="btn btn-gold" id="sendBtn" data-i18n="lawh_send"></button>
+            <button class="btn btn-ghost-light" id="againBtn" data-i18n="lawh_again"></button>
+          </div>
+          <p class="error-msg" id="micError" hidden data-i18n="lawh_nomic"></p>
+          <p class="demo-note" data-i18n="lawh_demo"></p>
+        </div>
+        <div class="lawh-sent">
+          <h3 data-i18n="lawh_sent"></h3>
+          <ul id="sentList"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- خريطة الحفظ -->
+  <section class="section" id="map">
+    <div class="container">
+      <div class="section-head">
+        <h2 data-i18n="map_title"></h2>
+        <p data-i18n="map_sub"></p>
+      </div>
+      <div class="map-wrap">
+        <div class="map-side">
+          <div class="progress-ring">
+            <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="ring-bg"/><circle cx="60" cy="60" r="52" class="ring-fg" id="ringFg"/></svg>
+            <div class="ring-label"><b id="mapPercent">0%</b><small data-i18n="map_progress"></small></div>
+          </div>
+          <p class="map-count"><b id="mapCount">0</b> <span data-i18n="map_hizbs"></span></p>
+          <ul class="legend">
+            <li><span class="sw s0"></span><span data-i18n="map_s0"></span></li>
+            <li><span class="sw s1"></span><span data-i18n="map_s1"></span></li>
+            <li><span class="sw s2"></span><span data-i18n="map_s2"></span></li>
+          </ul>
+          <button class="btn btn-ghost btn-sm" id="mapReset" data-i18n="map_reset"></button>
+        </div>
+        <div class="hizb-grid" id="hizbGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- علوم القرآن -->
+  <section class="section section-alt" id="sciences">
+    <div class="container">
+      <div class="section-head">
+        <h2 data-i18n="sci_title"></h2>
+        <p data-i18n="sci_sub"></p>
+      </div>
+      <div class="courses-grid" id="coursesGrid"></div>
+    </div>
+  </section>
+
+  <!-- الأسعار -->
+  <section class="section" id="pricing">
+    <div class="container">
+      <div class="section-head">
+        <h2 data-i18n="pricing_title"></h2>
+        <p data-i18n="pricing_sub"></p>
+      </div>
+      <div class="pricing-grid" id="pricingGrid"></div>
+      <p class="family-note" data-i18n="family_note"></p>
+    </div>
+  </section>
+
+  <!-- التسجيل -->
+  <section class="section section-alt" id="register">
+    <div class="container narrow">
+      <div class="section-head">
+        <h2 data-i18n="reg_title"></h2>
+        <p data-i18n="reg_sub"></p>
+      </div>
+      <form class="card form" id="regForm" novalidate>
+        <fieldset class="gender-pick">
+          <legend data-i18n="f_gender"></legend>
+          <label class="gp men"><input type="radio" name="gender" value="m" required><span data-i18n="g_m"></span></label>
+          <label class="gp women"><input type="radio" name="gender" value="f"><span data-i18n="g_f"></span></label>
+        </fieldset>
+        <div class="grid-2">
+          <label><span data-i18n="f_name"></span> *<input name="name" required></label>
+          <label><span data-i18n="f_contact"></span> *<input name="contact" type="tel" dir="ltr" required></label>
+          <label><span data-i18n="f_track"></span><select name="track" id="regTrack"></select></label>
+          <label><span data-i18n="f_level"></span><select name="level" id="regLevel"></select></label>
+          <label><span data-i18n="f_riwaya"></span><select name="riwaya" id="regRiwaya"></select></label>
+          <label><span data-i18n="f_lang"></span><select name="lang" id="regLang"></select></label>
+          <label><span data-i18n="f_country"></span><input name="country"></label>
+          <label><span data-i18n="f_tz"></span><input name="tz" id="regTz" dir="ltr"></label>
+          <label><span data-i18n="f_plan"></span><select name="plan" id="regPlan"></select></label>
+        </div>
+        <fieldset class="checks">
+          <legend data-i18n="f_times"></legend>
+          <label><input type="checkbox" name="times" value="morning"><span data-i18n="time1"></span></label>
+          <label><input type="checkbox" name="times" value="afternoon"><span data-i18n="time2"></span></label>
+          <label><input type="checkbox" name="times" value="evening"><span data-i18n="time3"></span></label>
+          <label><input type="checkbox" name="times" value="weekend"><span data-i18n="time4"></span></label>
+        </fieldset>
+        <label class="inline-check"><input type="checkbox" name="parent"><span data-i18n="f_parent"></span></label>
+        <p class="error-msg" id="regError" hidden data-i18n="required"></p>
+        <button class="btn btn-primary btn-lg btn-block" type="submit" data-i18n="f_submit"></button>
+        <p class="demo-note dark" data-i18n="reg_demo"></p>
+      </form>
+      <div class="card success" id="regSuccess" hidden></div>
+    </div>
+  </section>
+
+  <!-- انضم كمعلم -->
+  <section class="section" id="join">
+    <div class="container narrow">
+      <div class="section-head">
+        <h2 data-i18n="join_title"></h2>
+        <p data-i18n="join_sub"></p>
+      </div>
+      <form class="card form" id="teacherForm" novalidate>
+        <fieldset class="gender-pick">
+          <legend data-i18n="tf_gender"></legend>
+          <label class="gp men"><input type="radio" name="gender" value="m" required><span data-i18n="tf_m"></span></label>
+          <label class="gp women"><input type="radio" name="gender" value="f"><span data-i18n="tf_f"></span></label>
+        </fieldset>
+        <div class="grid-2">
+          <label><span data-i18n="tf_name"></span> *<input name="name" required></label>
+          <label><span data-i18n="tf_contact"></span> *<input name="contact" type="tel" dir="ltr" required></label>
+          <label><span data-i18n="tf_years"></span><input name="years" type="number" min="0"></label>
+          <label><span data-i18n="tf_langs"></span><input name="langs"></label>
+        </div>
+        <fieldset class="checks">
+          <legend data-i18n="tf_riwaya"></legend>
+          <label><input type="checkbox" name="riwaya" value="warsh"><span data-i18n="riw_warsh"></span></label>
+          <label><input type="checkbox" name="riwaya" value="qalun"><span data-i18n="riw_qalun"></span></label>
+          <label><input type="checkbox" name="riwaya" value="hafs"><span data-i18n="riw_hafs"></span></label>
+        </fieldset>
+        <fieldset class="checks">
+          <legend data-i18n="tf_ijaza"></legend>
+          <label><input type="radio" name="ijaza" value="yes"><span data-i18n="yes"></span></label>
+          <label><input type="radio" name="ijaza" value="no"><span data-i18n="no"></span></label>
+        </fieldset>
+        <p class="error-msg" id="tfError" hidden data-i18n="required"></p>
+        <button class="btn btn-gold btn-lg btn-block" type="submit" data-i18n="tf_submit"></button>
+      </form>
+      <div class="card success" id="tfSuccess" hidden></div>
+    </div>
+  </section>
+</div>
+
+<!-- ================= صفحة القسم (رجال / نساء) ================= -->
+<div class="view" id="view-section" hidden>
+  <section class="section-hero" id="secHero">
+    <div class="container">
+      <a href="#home" class="back-link">→ <span data-i18n="sec_back"></span></a>
+      <h1 id="secTitle"></h1>
+      <p class="lead" id="secIntro"></p>
+      <p class="tz-line"><span data-i18n="your_tz"></span> <b id="tzName" dir="ltr"></b></p>
+    </div>
+  </section>
+  <section class="section">
+    <div class="container">
+      <div class="teachers-head">
+        <h2 id="secTeachersTitle"></h2>
+        <div class="filters">
+          <label><span data-i18n="filter_riwaya"></span><select id="fRiwaya"></select></label>
+          <label><span data-i18n="filter_track"></span><select id="fTrack"></select></label>
+          <label><span data-i18n="filter_lang"></span><select id="fLang"></select></label>
+        </div>
+      </div>
+      <p class="sample-note"><span data-i18n="sample_note"></span> <span data-i18n="privacy_note"></span></p>
+      <div class="teachers-grid" id="teachersGrid"></div>
+    </div>
+  </section>
+  <section class="section section-alt">
+    <div class="container">
+      <div class="section-head">
+        <h2 data-i18n="tracks_title"></h2>
+      </div>
+      <div class="tracks-grid" id="secTracksGrid"></div>
+      <div class="sec-cta">
+        <h3 data-i18n="sec_cta_title"></h3>
+        <a href="#home/register" class="btn btn-primary btn-lg" id="secCtaBtn" data-i18n="sec_cta_btn"></a>
+      </div>
+    </div>
+  </section>
+</div>
+</main>
+
+<!-- ===== التذييل ===== -->
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div>
+      <div class="logo footer-logo"><span class="logo-text"><b data-i18n="brand"></b><small data-i18n="brand_tag"></small></span></div>
+      <p data-i18n="footer_about"></p>
+    </div>
+    <div>
+      <h4 data-i18n="footer_links"></h4>
+      <ul>
+        <li><a href="#men" data-i18n="nav_men"></a></li>
+        <li><a href="#women" data-i18n="nav_women"></a></li>
+        <li><a href="#home/sciences" data-i18n="nav_sciences"></a></li>
+        <li><a href="#home/pricing" data-i18n="nav_pricing"></a></li>
+        <li><a href="#home/join" data-i18n="nav_join"></a></li>
+      </ul>
+    </div>
+    <div>
+      <h4 data-i18n="footer_contact"></h4>
+      <p data-i18n="footer_contact_soon"></p>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span data-i18n="footer_rights"></span>
+    <span data-i18n="footer_proto"></span>
+  </div>
+</footer>
+
+<script src="config.js"></script>
+<script src="i18n.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

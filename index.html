@@ -4,81 +4,244 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>محظرتي | تحفيظ القرآن مع شيوخ شنقيط</title>
-  <meta name="description" content="منصة شنقيطية لتحفيظ القرآن الكريم عن بعد: حصص مباشرة مع معلمين مجازين، بقسمين منفصلين للرجال والنساء، للجاليات في الخارج.">
+  <meta name="description" content="منصة شنقيطية لتحفيظ القرآن الكريم عن بعد: حصص مباشرة مع معلمين مجازين من المحاظر الموريتانية، بقسمين منفصلين للرجال والنساء.">
+  <meta name="theme-color" content="#0f2e28">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="portal.css">
   <link rel="stylesheet" href="home.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-in">
-      <a class="logo" href="index.html" data-t="brand">محظرتي</a>
-      <a class="toplink hide-sm" href="teachers.html" data-t="nav_teachers"></a>
-      <a class="toplink hide-sm" href="#pricing" data-t="nav_pricing"></a>
+  <header class="h-top" id="top">
+    <div class="wrap h-top-in">
+      <a class="h-logo" href="index.html"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M14 4h12a3 3 0 0 1 3 3v3h3a2 2 0 0 1 2 2v22a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V12a2 2 0 0 1 2-2h3V7a3 3 0 0 1 3-3z" fill="currentColor" opacity=".18"/><path d="M14 4h12a3 3 0 0 1 3 3v3h3a2 2 0 0 1 2 2v22a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V12a2 2 0 0 1 2-2h3V7a3 3 0 0 1 3-3zM12 17h16M12 22h16M12 27h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="20" cy="8" r="1.6" fill="currentColor"/></svg><span data-t="brand"></span></a>
+      <nav class="h-nav">
+        <a href="#teachers" data-t="nav_teachers"></a>
+        <a href="#features" data-t="nav_features"></a>
+        <a href="#faq" data-t="nav_faq"></a>
+        <a href="#pricing" data-t="nav_pricing"></a>
+      </nav>
       <div class="langs"><button data-lang="ar">ع</button><button data-lang="fr">FR</button><button data-lang="en">EN</button></div>
-      <a class="btn sm" href="portal.html" data-t="nav_account"></a>
+      <a class="btn gold sm" href="portal.html" data-t="nav_account"></a>
     </div>
   </header>
 
+  <!-- البطل -->
   <section class="h-hero">
-    <div class="wrap">
-      <span class="h-badge" data-t="badge"></span>
-      <h1 data-t="title"></h1>
-      <p class="h-sub" data-t="sub"></p>
-      <div class="h-secs">
-        <a class="h-sec m" href="teachers.html?g=m"><b data-t="sec_m"></b><small data-t="sec_m_d"></small></a>
-        <a class="h-sec f" href="teachers.html?g=f"><b data-t="sec_f"></b><small data-t="sec_f_d"></small></a>
+    <div class="wrap h-hero-grid">
+      <div class="h-hero-text">
+        <span class="h-badge"><i></i><span data-t="badge"></span></span>
+        <h1><span data-t="title1"></span> <em data-t="title2"></em></h1>
+        <p class="h-sub" data-t="sub"></p>
+        <div class="h-secs">
+          <a class="h-sec m" href="teachers.html?g=m"><b data-t="sec_m"></b><small data-t="sec_m_d"></small></a>
+          <a class="h-sec f" href="teachers.html?g=f"><b data-t="sec_f"></b><small data-t="sec_f_d"></small></a>
+        </div>
+        <p class="h-trust"><span data-t="trust1"></span><span data-t="trust2"></span><span data-t="trust3"></span></p>
       </div>
-      <p class="h-trust" data-t="trust"></p>
+
+      <figure class="h-art" aria-label="لوح محظري تقليدي">
+        <svg viewBox="0 0 520 600" role="img">
+          <defs>
+            <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2b979"/><stop offset=".45" stop-color="#c8955a"/><stop offset="1" stop-color="#9c6a35"/></linearGradient>
+            <linearGradient id="woodEdge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a4f24"/><stop offset="1" stop-color="#5e3b19"/></linearGradient>
+            <linearGradient id="dune1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9a95b"/><stop offset="1" stop-color="#b8873b"/></linearGradient>
+            <linearGradient id="dune2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c48f45"/><stop offset="1" stop-color="#8f6427"/></linearGradient>
+            <radialGradient id="glow" cx=".5" cy=".42" r=".55"><stop offset="0" stop-color="#f3d9a4" stop-opacity=".55"/><stop offset="1" stop-color="#f3d9a4" stop-opacity="0"/></radialGradient>
+            <linearGradient id="pot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a2c17"/><stop offset=".5" stop-color="#7b4a26"/><stop offset="1" stop-color="#3b2312"/></linearGradient>
+            <clipPath id="arch"><path d="M60 600V250C60 120 160 40 260 40s200 80 200 210v350z"/></clipPath>
+            <pattern id="geo" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M20 2l5 13 13 5-13 5-5 13-5-13-13-5 13-5z" fill="none" stroke="#f3d9a4" stroke-opacity=".12" stroke-width="1"/></pattern>
+            <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#000" flood-opacity=".45"/></filter>
+          </defs>
+          <!-- القوس والسماء -->
+          <g clip-path="url(#arch)">
+            <rect width="520" height="600" fill="#143b33"/>
+            <rect width="520" height="600" fill="url(#geo)"/>
+            <rect width="520" height="600" fill="url(#glow)"/>
+            <circle cx="380" cy="140" r="26" fill="#f3d9a4" opacity=".9"/><circle cx="392" cy="132" r="24" fill="#143b33"/>
+            <g fill="#f3d9a4"><circle cx="130" cy="120" r="1.6"/><circle cx="170" cy="90" r="1.1"/><circle cx="320" cy="80" r="1.3"/><circle cx="420" cy="220" r="1.2"/><circle cx="110" cy="200" r="1"/></g>
+            <!-- قصر شنقيطي من بعيد -->
+            <g fill="#0d2b25" opacity=".85"><path d="M70 470v-58h26v-14h12v14h22v-30h10l5-10 5 10h10v30h30v58z"/><path d="M330 470v-46h20v-10h10v10h36v-26h8l4-9 4 9h8v26h30v46z"/></g>
+            <path d="M0 470c90-36 170-30 260-6s170 18 260-14v150H0z" fill="url(#dune2)"/>
+            <path d="M0 520c110-30 210-26 300 0s150 10 220-8v88H0z" fill="url(#dune1)"/>
+          </g>
+          <path d="M60 600V250C60 120 160 40 260 40s200 80 200 210v350" fill="none" stroke="#d9a95b" stroke-width="3"/>
+          <path d="M76 600V252C76 132 168 56 260 56s184 76 184 196v348" fill="none" stroke="#d9a95b" stroke-opacity=".35" stroke-width="1.5"/>
+
+          <!-- اللوح -->
+          <g transform="rotate(-7 260 330)" filter="url(#shadow)">
+            <path d="M222 70h76a18 18 0 0 1 18 18v40h40a20 20 0 0 1 20 20v330a26 26 0 0 1-26 26H170a26 26 0 0 1-26-26V148a20 20 0 0 1 20-20h40V88a18 18 0 0 1 18-18z" fill="url(#woodEdge)" transform="translate(5 6)"/>
+            <path d="M222 70h76a18 18 0 0 1 18 18v40h40a20 20 0 0 1 20 20v330a26 26 0 0 1-26 26H170a26 26 0 0 1-26-26V148a20 20 0 0 1 20-20h40V88a18 18 0 0 1 18-18z" fill="url(#wood)"/>
+            <circle cx="260" cy="96" r="8" fill="#5e3b19"/>
+            <g fill="none" stroke="#7a4f24" stroke-opacity=".22" stroke-width="1.2">
+              <path d="M150 190c40 10 80-6 120 4s80 14 110 2"/><path d="M150 300c50-12 90 8 130 0s70-10 100 4"/><path d="M150 420c40 8 90-10 130-2s60 12 100-2"/><path d="M230 82c10 20 40 22 60 6"/>
+            </g>
+            <g font-family="'Amiri Quran','Amiri',serif" fill="#2a170a" text-anchor="middle" direction="rtl">
+              <text x="260" y="176" font-size="17" fill="#6b3d17">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</text>
+              <text x="260" y="226" font-size="21">ٱقْرَأْ بِٱسْمِ رَبِّكَ ٱلَّذِى خَلَقَ ﴿١﴾</text>
+              <text x="260" y="276" font-size="21">خَلَقَ ٱلْإِنسَٰنَ مِنْ عَلَقٍ ﴿٢﴾</text>
+              <text x="260" y="326" font-size="21">ٱقْرَأْ وَرَبُّكَ ٱلْأَكْرَمُ ﴿٣﴾</text>
+              <text x="260" y="376" font-size="21">ٱلَّذِى عَلَّمَ بِٱلْقَلَمِ ﴿٤﴾</text>
+              <text x="260" y="426" font-size="21">عَلَّمَ ٱلْإِنسَٰنَ مَا لَمْ يَعْلَمْ ﴿٥﴾</text>
+            </g>
+            <path d="M176 448c30-6 60 4 90-2s50-6 80 0" fill="none" stroke="#2a170a" stroke-opacity=".5" stroke-width="1.4" stroke-dasharray="2 5"/>
+          </g>
+
+          <!-- الدواة والقلم -->
+          <g transform="translate(398 452)">
+            <path d="M-34 70c-8-24-6-48 6-62h56c12 14 14 38 6 62z" fill="url(#pot)"/>
+            <ellipse cx="0" cy="8" rx="28" ry="8" fill="#2b190c"/>
+            <ellipse cx="0" cy="6" rx="20" ry="5" fill="#120a04"/>
+            <path d="M-30 40c20 6 40 6 60 0" stroke="#c8955a" stroke-opacity=".5" stroke-width="2" fill="none"/>
+            <g transform="rotate(-24)"><rect x="-4" y="-118" width="7" height="130" rx="3" fill="#d6b27a"/><path d="M-4 -118l3.5-14 3.5 14z" fill="#3b2312"/><path d="M-4 -60h7M-4 -20h7" stroke="#a37a3f" stroke-width="2"/></g>
+          </g>
+        </svg>
+        <figcaption data-t="art_cap"></figcaption>
+      </figure>
+    </div>
+
+    <div class="wrap">
+      <div class="h-stats" id="stats" hidden>
+        <div><b data-k="users">0</b><span data-t="st_users"></span></div>
+        <div><b data-k="teachers">0</b><span data-t="st_teachers"></span></div>
+        <div><b data-k="students">0</b><span data-t="st_students"></span></div>
+        <div><b data-k="parents">0</b><span data-t="st_parents"></span></div>
+        <div><b data-k="hours">0</b><span data-t="st_hours"></span></div>
+        <div><b data-k="hizb">0</b><span data-t="st_hizb"></span></div>
+      </div>
     </div>
   </section>
 
+  <!-- الهوية -->
   <section class="h-block">
+    <div class="wrap h-ident">
+      <div>
+        <span class="h-kicker" data-t="id_k"></span>
+        <h2 data-t="id_t"></h2>
+        <p class="h-p" data-t="id_p"></p>
+      </div>
+      <div class="h-pillars">
+        <div><span>١</span><b data-t="pl1"></b><p data-t="pl1_d"></p></div>
+        <div><span>٢</span><b data-t="pl2"></b><p data-t="pl2_d"></p></div>
+        <div><span>٣</span><b data-t="pl3"></b><p data-t="pl3_d"></p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- كيف تبدأ -->
+  <section class="h-block alt">
     <div class="wrap">
-      <h2 data-t="how_t"></h2>
+      <h2 class="c" data-t="how_t"></h2>
       <ol class="h-steps">
         <li><b data-t="s1"></b><span data-t="s1_d"></span></li>
         <li><b data-t="s2"></b><span data-t="s2_d"></span></li>
         <li><b data-t="s3"></b><span data-t="s3_d"></span></li>
+        <li><b data-t="s4"></b><span data-t="s4_d"></span></li>
       </ol>
     </div>
   </section>
 
-  <section class="h-block alt">
+  <!-- الحصة المباشرة -->
+  <section class="h-block dark" id="features">
+    <div class="wrap h-split">
+      <div>
+        <span class="h-kicker light" data-t="live_k"></span>
+        <h2 data-t="live_t"></h2>
+        <ul class="h-checks"><li data-t="live1"></li><li data-t="live2"></li><li data-t="live3"></li><li data-t="live4"></li></ul>
+      </div>
+      <div class="h-mock" aria-hidden="true">
+        <div class="mk-top"><i></i><i></i><i></i><span class="mk-live">● LIVE</span><span class="mk-time">12:40</span></div>
+        <div class="mk-body">
+          <div class="mk-video"><div class="mk-person"></div><div class="mk-self"></div></div>
+          <div class="mk-lawh">
+            <p>ٱقْرَأْ بِٱسْمِ رَبِّكَ <u class="e1">ٱلَّذِى</u> خَلَقَ ﴿١﴾</p>
+            <p>خَلَقَ ٱلْإِنسَٰنَ <u class="e2">مِنْ</u> عَلَقٍ ﴿٢﴾</p>
+            <p>ٱقْرَأْ وَرَبُّكَ <u class="e3">ٱلْأَكْرَمُ</u> ﴿٣﴾</p>
+            <div class="mk-legend"><span class="e1" data-t="mk1"></span><span class="e2" data-t="mk2"></span><span class="e3" data-t="mk3"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- المميزات -->
+  <section class="h-block">
     <div class="wrap">
-      <h2 data-t="feat_t"></h2>
+      <h2 class="c" data-t="feat_t"></h2>
       <div class="h-feats" id="feats"></div>
     </div>
   </section>
 
-  <section class="h-block" id="teachersBlock" hidden>
+  <!-- المعلمون -->
+  <section class="h-block alt" id="teachers">
     <div class="wrap">
-      <div class="h-row"><h2 data-t="teach_t"></h2><a class="linkbtn" href="teachers.html" data-t="teach_all"></a></div>
+      <div class="h-row"><div><span class="h-kicker" data-t="teach_k"></span><h2 data-t="teach_t"></h2></div>
+        <div class="h-tabs"><button data-g="m" class="on" data-t="sec_m"></button><button data-g="f" data-t="sec_f"></button></div></div>
       <div class="tcards" id="tlist"></div>
+      <p class="c" style="margin-top:22px"><a class="btn soft" href="teachers.html" data-t="teach_all"></a></p>
     </div>
   </section>
 
+  <!-- آراء -->
+  <section class="h-block" id="reviewsBlock" hidden>
+    <div class="wrap">
+      <h2 class="c" data-t="rev_t"></h2>
+      <p class="h-lead" id="revSummary"></p>
+      <div class="h-reviews" id="reviews"></div>
+    </div>
+  </section>
+
+  <!-- ولي الأمر -->
+  <section class="h-block alt">
+    <div class="wrap h-split rev">
+      <div class="h-parent" aria-hidden="true">
+        <div class="pr-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" stroke="#ece4d3" stroke-width="12" fill="none"/><circle cx="60" cy="60" r="50" stroke="#2f7a62" stroke-width="12" fill="none" stroke-dasharray="314" stroke-dashoffset="220" stroke-linecap="round" transform="rotate(-90 60 60)"/></svg><b>30%</b></div>
+        <div class="pr-rows"><p><span data-t="pr1"></span><b>18 / 60</b></p><p><span data-t="pr2"></span><b>14h</b></p><p><span data-t="pr3"></span><b>96%</b></p><p><span data-t="pr4"></span><b>8.6 / 10</b></p></div>
+      </div>
+      <div>
+        <span class="h-kicker" data-t="par_k"></span>
+        <h2 data-t="par_t"></h2>
+        <p class="h-p" data-t="par_p"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- أسئلة -->
+  <section class="h-block" id="faq">
+    <div class="wrap narrow">
+      <h2 class="c" data-t="faq_t"></h2>
+      <div class="h-faq" id="faqList"></div>
+    </div>
+  </section>
+
+  <!-- الأسعار: آخر فقرة قبل التسجيل -->
   <section class="h-block alt" id="pricing">
     <div class="wrap">
-      <h2 data-t="price_t"></h2>
+      <span class="h-kicker c" data-t="price_k"></span>
+      <h2 class="c" data-t="price_t"></h2>
       <p class="h-lead" data-t="price_sub"></p>
       <div class="h-plans" id="plans"></div>
     </div>
   </section>
 
+  <!-- التسجيل -->
   <section class="h-cta">
     <div class="wrap">
       <h2 data-t="cta_t"></h2>
-      <a class="btn gold" href="portal.html" data-t="cta_btn"></a>
+      <p data-t="cta_p"></p>
+      <div class="h-cta-btns">
+        <a class="btn gold" href="portal.html?signup=student" data-t="cta_student"></a>
+        <a class="btn ghost" href="portal.html?signup=parent" data-t="cta_parent"></a>
+        <a class="btn ghost" href="portal.html?signup=teacher" data-t="cta_teacher"></a>
+      </div>
     </div>
   </section>
 
   <footer class="h-foot">
     <div class="wrap">
       <span><b data-t="brand"></b> · <span data-t="foot"></span></span>
-      <span><a href="teachers.html" data-t="nav_teachers"></a> · <a href="portal.html" data-t="nav_account"></a> · <a href="portal.html" data-t="join"></a></span>
+      <span><a href="teachers.html" data-t="nav_teachers"></a> · <a href="portal.html" data-t="nav_account"></a> · <a href="#top">↑</a></span>
     </div>
   </footer>
 

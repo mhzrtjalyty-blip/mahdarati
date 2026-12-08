@@ -196,3 +196,9 @@ body.sec-f .pub-head { background: linear-gradient(135deg, var(--plum), #5e2f49)
 .avail span { display: block; color: var(--green); font-weight: 600; }
 @media (max-width: 760px) { .filters { grid-template-columns: 1fr 1fr; } .filters input { grid-column: 1 / -1; } .avail { grid-template-columns: repeat(4, 1fr); } .hero { text-align: center; justify-content: center; } }
 @media (max-width: 560px) { .topbar-in { gap: 6px; padding: 8px 10px; } .topbar .toplink, .topbar .who { display: none; } .topbar .logo { font-size: 22px; } }
+
+.cap { background: var(--sand); border-radius: 12px; padding: 10px 12px; }
+.cap-row { display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; color: var(--muted); }
+.cap-row b { color: var(--ink); }
+.cap-bar { height: 6px; background: #ece4d3; border-radius: 99px; margin-top: 6px; overflow: hidden; }
+.cap-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--green), var(--gold)); border-radius: 99px; }

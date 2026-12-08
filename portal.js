@@ -248,6 +248,14 @@
     const role = $("#signupForm input[name=role]:checked").value;
     $("#trackField").hidden = role !== "student"; $("#kidNote").hidden = role !== "student";
   }));
+  // فتح نموذج التسجيل مباشرة من الصفحة الرئيسية: portal.html?signup=student|parent|teacher
+  (() => {
+    const r = new URLSearchParams(location.search).get("signup");
+    if (!r) return;
+    $("#tabSignup").click();
+    const radio = $(`#signupForm input[name=role][value="${["student", "parent", "teacher"].includes(r) ? r : "student"}"]`);
+    if (radio) { radio.checked = true; radio.dispatchEvent(new Event("change")); }
+  })();
   $("#loginForm").onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target); const b = e.target.querySelector("button.btn"); b.disabled = true;
     const id = loginId(f.get("email"));

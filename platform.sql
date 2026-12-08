@@ -712,17 +712,19 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- دليل المعلمين المعتمدين
+drop function if exists public.public_teachers(text);
 create or replace function public.public_teachers(p_gender text default null)
 returns table (id uuid, full_name text, gender text, country text, headline text, years int, riwayat text[], langs text[],
                specialties text[], accepts text[], ijaza_verified boolean, featured boolean, avatar_path text,
-               rating numeric, reviews bigint, students bigint)
+               rating numeric, reviews bigint, students bigint, max_students int)
 language sql stable security definer set search_path = public as $$
   select t.id, p.full_name, p.gender, p.country, t.headline, t.years, t.riwayat, t.langs, t.specialties, t.accepts,
          t.ijaza_verified, t.featured,
          case when public.media_visible(t.id::text) then p.avatar_path end,
          (select round(avg(stars)::numeric, 1) from teacher_reviews r where r.teacher_id = t.id and r.status <> 'deleted'),
          (select count(*) from teacher_reviews r where r.teacher_id = t.id and r.status <> 'deleted'),
-         (select count(*) from students s where s.teacher_id = t.id)
+         (select count(*) from students s where s.teacher_id = t.id),
+         t.max_students
   from teachers t join profiles p on p.id = t.id
   where t.status = 'approved' and (p_gender is null or p.gender = p_gender)
   order by t.featured desc, t.ijaza_verified desc, p.full_name;
@@ -781,3 +783,35 @@ language sql stable security definer set search_path = public as $$
   order by (r.status = 'pending') desc, r.created_at desc;
 $$;
 grant execute on function public.my_reviews() to authenticated;
+
+-- أرقام المنصة للصفحة الرئيسية (أعداد فقط، بلا أي بيانات شخصية)
+create or replace function public.public_stats() returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'users', (select count(*) from profiles where role <> 'admin'),
+    'teachers', (select count(*) from teachers where status = 'approved'),
+    'teachers_m', (select count(*) from teachers t join profiles p on p.id = t.id where t.status = 'approved' and p.gender = 'm'),
+    'teachers_f', (select count(*) from teachers t join profiles p on p.id = t.id where t.status = 'approved' and p.gender = 'f'),
+    'students', (select count(*) from profiles where role = 'student'),
+    'parents', (select count(*) from profiles where role = 'parent'),
+    'countries', (select count(distinct lower(trim(country))) from profiles where coalesce(trim(country), '') <> ''),
+    'sessions', (select count(*) from sessions where status = 'completed'),
+    'hours', (select round(coalesce(sum(actual_minutes), 0) / 60.0) from sessions where status = 'completed'),
+    'hizb', (select count(*) from student_progress sp, jsonb_array_elements(case when jsonb_typeof(sp.hizb) = 'array' then sp.hizb else '[]'::jsonb end) e where e::text = '2'),
+    'reviews', (select count(*) from teacher_reviews where status = 'published'),
+    'rating', (select round(avg(stars)::numeric, 1) from teacher_reviews where status <> 'deleted')
+  );
+$$;
+
+-- آخر التقييمات المنشورة في المنصة كلها
+create or replace function public.public_latest_reviews(p_limit int default 6)
+returns table (teacher_id uuid, teacher text, gender text, author text, verified boolean, stars int, comment text, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select r.teacher_id, tp.full_name, tp.gender, split_part(coalesce(nullif(ap.full_name, ''), 'مستخدم'), ' ', 1), r.verified, r.stars, r.comment, r.created_at
+  from teacher_reviews r join profiles tp on tp.id = r.teacher_id join profiles ap on ap.id = r.author_id
+  join teachers t on t.id = r.teacher_id and t.status = 'approved'
+  where r.status = 'published' and coalesce(r.comment, '') <> ''
+  order by r.stars desc, r.created_at desc limit least(greatest(p_limit, 1), 20);
+$$;
+grant execute on function public.public_stats() to anon, authenticated;
+grant execute on function public.public_latest_reviews(int) to anon, authenticated;

@@ -42,6 +42,12 @@
     return Object.fromEntries((data || []).filter(d => d.signedUrl).map(d => [d.path, d.signedUrl]));
   }
 
+  // عدد الطلاب من الحد الأقصى الذي حدده المعلم
+  function capHtml(t) {
+    const full = t.max_students && t.students >= t.max_students;
+    return `<div class="cap"><div class="cap-row"><span>الطلاب</span><b>${t.students}${t.max_students ? ` / ${t.max_students}` : ""}</b></div>${t.max_students ? `<div class="cap-bar"><i style="width:${Math.min(100, t.students / t.max_students * 100)}%"></i></div>` : ""}<div class="cap-row" style="margin-top:4px"><span></span><span class="badge ${full ? "bad" : "ok"}">${full ? "مكتمل" : "مقاعد متاحة"}</span></div></div>`;
+  }
+
   // ===================== الدليل =====================
   async function listPage() {
     const fill = (id, map) => $(id).insertAdjacentHTML("beforeend", Object.keys(map).map(k => `<option value="${k}">${map[k]}</option>`).join(""));
@@ -71,6 +77,7 @@
           ${t.headline ? `<div>${esc(t.headline)}</div>` : ""}
           <div class="chips" style="margin:0">${chips(t.riwayat, RIW)}${chips(t.langs, LANGS)}</div>
           ${(t.specialties || []).length ? `<small>${t.specialties.filter(k => SPECS[k]).map(k => SPECS[k]).join(" · ")}</small>` : ""}
+          ${capHtml(t)}
         </a>`).join("") : `<p class="empty">لا يوجد ${g === "f" ? "معلمات" : "معلمون"} بهذه المواصفات بعد.</p>`;
     };
     $$(".seg button").forEach(b => b.onclick = () => { g = b.dataset.g; load(); });
@@ -110,7 +117,7 @@
     $("#body").innerHTML = `
       <div class="stats">
         <div class="stat"><b>${t.years ?? "-"}</b><span>سنوات التدريس</span></div>
-        <div class="stat"><b>${t.students}</b><span>${t.gender === "f" ? "طالبة حالية" : "طالبًا حاليًا"}</span></div>
+        <div class="stat"><b>${t.students}${t.max_students ? ` / ${t.max_students}` : ""}</b><span>${t.max_students ? (t.gender === "f" ? "طالبة من الحد الأقصى" : "طالبًا من الحد الأقصى") : (t.gender === "f" ? "طالبة حالية" : "طالبًا حاليًا")}</span></div>
         <div class="stat"><b>${t.hours}</b><span>ساعة تدريس في المنصة</span></div>
         <div class="stat"><b>${t.rating ?? "-"}</b><span>متوسط التقييم</span></div>
         <div class="stat"><b style="font-size:18px">${since}</b><span>في المنصة منذ</span></div>

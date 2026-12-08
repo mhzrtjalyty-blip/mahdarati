@@ -1,9 +1,4 @@
-// إعدادات الربط بقاعدة البيانات (Supabase)
-// اتركها فارغة: الموقع يعمل كنسخة تجريبية ويحفظ الطلبات على جهاز الزائر فقط.
-// بعد إنشاء مشروع Supabase: ضع هنا رابط المشروع والمفتاح العام (anon / publishable).
-// المفتاح العام آمن في الواجهة لأن قواعد الحماية في schema.sql تسمح بالإضافة فقط.
-// لا تضع هنا أبدًا مفتاح service_role السري.
 window.MAHDARATI_CONFIG = {
-  supabaseUrl: "",
-  supabaseAnonKey: ""
+  supabaseUrl: "https://zuijhvnmvtvhabpgoekl.supabase.co",
+  supabaseAnonKey: "sb_publishable_KewAOTGWt3Qax3AQny3CGg__6LLuYhk"
 };

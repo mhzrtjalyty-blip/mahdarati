@@ -33,7 +33,7 @@
     me = session.user;
     const { data } = await sb.from("profiles").select("id,role,gender,full_name").eq("id", me.id).maybeSingle();
     myProfile = data;
-    if (myProfile) $("#accBtn").textContent = "حسابي";
+    if (myProfile) document.querySelectorAll(".h-acc, .h-drawer .btn").forEach(a => a.textContent = "حسابي");
   }
   async function signedMany(paths) {
     const list = paths.filter(Boolean);

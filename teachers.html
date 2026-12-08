@@ -9,9 +9,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="portal.css">
+  <link rel="stylesheet" href="home.css">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0f2e28">
+
 </head>
 <body data-page="list">
-  <header class="topbar"><div class="topbar-in"><a class="logo" href="index.html">محظرتي</a><a class="toplink" href="index.html">الرئيسية</a><a class="btn sm" href="portal.html" id="accBtn">دخول / حسابي</a></div></header>
+  <header id="siteHead"></header>
   <section class="pub-head">
     <div style="max-width:1100px;margin:auto">
       <h1>المعلمون والمعلمات</h1>
@@ -32,6 +38,8 @@
     <div class="tcards" id="list"><p class="empty">جارٍ التحميل…</p></div>
   </main>
   <div class="auth-wrap" id="configView" hidden><div class="auth-card"><p class="brand">محظرتي</p><p class="msg err">لم يُربط الموقع بقاعدة البيانات بعد.</p></div></div>
+  <footer id="siteFoot"></footer>
+  <script src="site.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <script src="pub.js"></script>

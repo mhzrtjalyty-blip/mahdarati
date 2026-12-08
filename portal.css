@@ -234,3 +234,4 @@ body.sec-f .pub-head { background: linear-gradient(135deg, var(--plum), #5e2f49)
   .modal-box.wide { padding: 16px; }
   .hide-sm { display: none; }
 }
+@media (max-width: 400px) { #whoAv { display: none; } .topbar .btn.sm { padding-inline: 9px; } .topbar .logo { font-size: 20px; } }

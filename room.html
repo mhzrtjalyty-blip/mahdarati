@@ -13,6 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#0f2e28">
   <link rel="stylesheet" href="portal.css">
+  <link rel="stylesheet" href="mushaf.css">
   <style>
     body { background: #0e1f1b; color: #f3efe6; }
     .room-top { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #0b1916; border-bottom: 1px solid rgba(255,255,255,.08); flex-wrap: wrap; }
@@ -45,7 +46,7 @@
     .mushaf .w.m2 { background: rgba(44,106,160,.22); text-decoration: underline wavy var(--blue); }
     .mushaf .w.m3 { background: rgba(184,135,59,.3); }
     .mushaf .w.focus { outline: 2px solid var(--green); }
-    .mushaf .an { font-size: .7em; color: var(--gold); margin: 0 4px; }
+    .mushaf .an { color: var(--gold); margin: 0 4px; }
     .marks-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; margin: 8px 0; }
     .marks-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; margin-inline-end: 4px; }
     .mark-tools { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
@@ -98,7 +99,7 @@
         </div>
         <div class="marks-legend"><span><i style="background:rgba(192,57,43,.4)"></i>خطأ حفظ</span><span><i style="background:rgba(44,106,160,.4)"></i>خطأ تجويد</span><span><i style="background:rgba(184,135,59,.5)"></i>تردد</span><span id="markCount"></span></div>
         <div class="mushaf" id="mushaf"><p class="empty" id="mEmpty">سيعرض المعلم هنا آيات اللوح.</p></div>
-        <p class="empty" style="font-size:12px;margin-top:6px">النص المعروض برسم حفص للمتابعة فقط. التلاوة تكون بالرواية التي يدرسها الطالب.</p>
+        <p class="empty" style="font-size:12px;margin-top:6px">النص برواية الطالب (ورش أو قالون أو حفص) بخط مجمع الملك فهد لطباعة المصحف الشريف.</p>
       </div>
       <div id="tab-chat" class="chat" hidden>
         <div class="chat-log" id="log"></div>

@@ -79,6 +79,7 @@ create table if not exists public.assignments (
   ayah_to int,
   note text
 );
+alter table public.student_progress add column if not exists bookmark jsonb;  -- «وقفت هنا» في المصحف
 alter table public.assignments add column if not exists surah_no int;
 alter table public.assignments add column if not exists teacher_id uuid references public.profiles(id) on delete set null;
 alter table public.assignments add column if not exists done boolean not null default false;

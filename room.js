@@ -46,6 +46,9 @@
     $("#endB").textContent = isTeacher ? "إنهاء الحصة" : "خروج";
     $("#top").hidden = false; $("#room").hidden = false;
     $("#lawhPick").hidden = !isTeacher; $("#markTools").hidden = !isTeacher;
+    // رواية الطالب: النص في اللوح يظهر بروايته (ورش/قالون/حفص)
+    try { const { data: st } = await sb.from("students").select("riwaya").eq("id", s.student_id).maybeSingle(); if (st && RIWN[st.riwaya]) riwK = st.riwaya; } catch {}
+    $("#mushaf").classList.add("q-" + riwK); quran().catch(() => {});
     if (isTeacher) {
       $("#ls").innerHTML = SURAHS.map((n, i) => `<option value="${i + 1}">${i + 1}. ${n}</option>`).join("");
       const { data: a } = await sb.from("assignments").select("*").eq("user_id", s.student_id).eq("done", false).order("created_at", { ascending: false }).limit(1);
@@ -180,14 +183,18 @@
   }
 
   // ---------- اللوح المشترك ----------
-  const cache = {};
+  // نص المصحف من بيانات مجمع الملك فهد المستضافة على الموقع (mushaf/<الرواية>.json)
+  const RIWN = { warsh: "ورش", qalun: "قالون", hafs: "حفص" };
+  let riwK = "warsh", qd = null;
+  async function quran() {
+    if (qd && qd.k === riwK) return qd;
+    const r = await fetch(`mushaf/${riwK}.json`);
+    if (!r.ok) throw new Error("bad");
+    return (qd = await r.json());
+  }
   async function fetchAyahs(surah, from, to) {
-    const k = `${surah}:${from}:${to}`;
-    if (cache[k]) return cache[k];
-    const r = await fetch(`https://api.alquran.cloud/v1/surah/${surah}/quran-uthmani?offset=${from - 1}&limit=${to - from + 1}`);
-    const j = await r.json();
-    if (!j.data || !j.data.ayahs) throw new Error("bad");
-    return (cache[k] = j.data.ayahs.map(a => ({ n: a.numberInSurah, text: a.text })));
+    const d = await quran(), ay = d.a[surah - 1] || [];
+    return ay.slice(from - 1, Math.min(to, ay.length)).map((x, i) => ({ n: from + i, text: x[0].replace(/[\s\u00a0]*[٠-٩]+\s*$/, "").replace(/^۞[\s\u00a0]*/, "") }));
   }
   async function showLawh(l, broadcast) {
     lawh = l;
@@ -196,13 +203,12 @@
     let ayahs;
     try { ayahs = await fetchAyahs(l.surah, l.from, l.to); }
     catch { box.innerHTML = `<p class="msg err">تعذر تحميل نص الآيات. تابعوا من المصحف الورقي.</p>`; return; }
-    let h = `<div style="text-align:center;color:var(--gold);font-size:.8em">سورة ${esc(SURAHS[l.surah - 1] || "")} · ${arDigits(l.from)}–${arDigits(l.to)}</div>`;
+    if (!ayahs.length) { box.innerHTML = `<p class="msg err">لا توجد هذه الآيات في رواية ${RIWN[riwK]}.</p>`; return; }
+    let h = `<div style="text-align:center;color:var(--gold);font-size:.8em;font-family:var(--font)">سورة ${esc(SURAHS[l.surah - 1] || "")} · ${arDigits(l.from)}–${arDigits(Math.min(l.to, ayahs[ayahs.length - 1].n))} · رواية ${RIWN[riwK]}</div>`;
     ayahs.forEach(a => {
-      let words = a.text.trim().split(/\s+/);
-      if (a.n === 1 && l.surah !== 1 && l.surah !== 9 && words.length > 4 && words[0].startsWith("بِسْمِ")) {
-        h += `<div style="text-align:center">${words.slice(0, 4).join(" ")}</div>`; words = words.slice(4);
-      }
-      h += words.map((w, i) => `<span class="w" data-k="${a.n}:${i}">${w}</span>`).join(" ") + `<span class="an">﴿${arDigits(a.n)}﴾</span> `;
+      const words = a.text.trim().split(/\s+/);
+      if (a.n === 1 && l.surah !== 9 && !(l.surah === 1 && riwK === "hafs")) h += `<div style="text-align:center">${esc(qd.bas)}</div>`;
+      h += words.map((w, i) => `<span class="w" data-k="${a.n}:${i}">${esc(w)}</span>`).join(" ") + `<span class="an">${String.fromCharCode(0xFC00 + a.n - 1)}</span> `;
     });
     box.innerHTML = h;
     paintMarks();
@@ -219,7 +225,7 @@
     localStorage.setItem("mahdarati-marks-" + sid, JSON.stringify({ lawh, marks, words }));
   }
   if ($("#lgo")) $("#lgo").onclick = () => {
-    const surah = +$("#ls").value, cnt = (typeof AYAHS !== "undefined" && AYAHS[surah - 1]) || 286;
+    const surah = +$("#ls").value, cnt = (qd && qd.k === riwK && qd.a[surah - 1] ? qd.a[surah - 1].length : (typeof AYAHS !== "undefined" && AYAHS[surah - 1])) || 286;
     let from = Math.max(1, Math.min(cnt, +$("#lf").value || 1)), to = Math.max(from, Math.min(cnt, +$("#lt").value || from));
     if (to - from > 40) to = from + 40;
     $("#lf").value = from; $("#lt").value = to;

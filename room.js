@@ -194,7 +194,7 @@
   }
   async function fetchAyahs(surah, from, to) {
     const d = await quran(), ay = d.a[surah - 1] || [];
-    return ay.slice(from - 1, Math.min(to, ay.length)).map((x, i) => ({ n: from + i, text: x[0].replace(/[\s\u00a0]*[٠-٩]+\s*$/, "").replace(/^۞[\s\u00a0]*/, "") }));
+    return ay.slice(from - 1, Math.min(to, ay.length)).map((x, i) => ({ n: from + i, text: x[0].replace(/[\s\u00a0]*[٠-٩]+\s*$/, "") }));
   }
   async function showLawh(l, broadcast) {
     lawh = l;
@@ -206,7 +206,10 @@
     if (!ayahs.length) { box.innerHTML = `<p class="msg err">لا توجد هذه الآيات في رواية ${RIWN[riwK]}.</p>`; return; }
     let h = `<div style="text-align:center;color:var(--gold);font-size:.8em;font-family:var(--font)">سورة ${esc(SURAHS[l.surah - 1] || "")} · ${arDigits(l.from)}–${arDigits(Math.min(l.to, ayahs[ayahs.length - 1].n))} · رواية ${RIWN[riwK]}</div>`;
     ayahs.forEach(a => {
-      const words = a.text.trim().split(/\s+/);
+      // علامة الحزب/الثمن ۞ تبقى ظاهرة كما في المصحف، ولا تُحسب كلمة
+      const hz = /^۞/.test(a.text.trim());
+      const words = a.text.trim().replace(/^۞[\s\u00a0]*/, "").split(/\s+/);
+      if (hz) h += `<span class="an" aria-label="علامة حزب">۞</span> `;
       if (a.n === 1 && l.surah !== 9 && !(l.surah === 1 && riwK === "hafs")) h += `<div style="text-align:center">${esc(qd.bas)}</div>`;
       h += words.map((w, i) => `<span class="w" data-k="${a.n}:${i}">${esc(w)}</span>`).join(" ") + `<span class="an">${String.fromCharCode(0xFC00 + a.n - 1)}</span> `;
     });

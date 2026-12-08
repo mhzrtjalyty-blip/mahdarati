@@ -40,9 +40,9 @@
   }
   function errText(e) {
     const m = (e && (e.message || e.error_description)) || String(e);
-    if (/Invalid login credentials/i.test(m)) return "البريد أو كلمة السر غير صحيحة.";
-    if (/Email not confirmed/i.test(m)) return "أكّد بريدك أولًا من الرسالة التي وصلتك، ثم ادخل.";
-    if (/already registered|already been registered/i.test(m)) return "هذا البريد مسجل من قبل. اضغط «دخول».";
+    if (/Invalid login credentials/i.test(m)) return "رقم الهاتف أو كلمة السر غير صحيحة.";
+    if (/Email not confirmed/i.test(m)) return "الحساب لم يُفعَّل بعد. تواصل مع الإدارة.";
+    if (/already registered|already been registered/i.test(m)) return "هذا الرقم أو الاسم مسجل من قبل. اضغط «دخول».";
     if (/sessions_no_double_booking|duplicate key/i.test(m)) return "هذا الموعد حُجز للتو. اختر موعدًا آخر.";
     if (/Password should be/i.test(m)) return "كلمة السر قصيرة: 8 أحرف على الأقل.";
     if (/email rate limit/i.test(m)) return "وصلنا إلى حد رسائل التأكيد المسموح به في الساعة. حاول بعد ساعة، أو اطلب من الإدارة إيقاف تأكيد البريد مؤقتًا.";
@@ -230,6 +230,17 @@
   }
 
   // ---------- الدخول والتسجيل ----------
+  // الدخول برقم الهاتف أو اسم مستخدم: يُربط داخليًا بعنوان فرعي من بريد المنصة نفسه
+  const PLATFORM_MAIL = ["mhzrtjalyty", "gmail.com"];
+  function loginId(raw) {
+    const v = String(raw || "").trim();
+    if (v.includes("@")) return { email: v.toLowerCase() };
+    const digits = v.replace(/[\s\-().+]/g, "").replace(/^00/, "");
+    if (/^\d{8,15}$/.test(digits)) return { email: `${PLATFORM_MAIL[0]}+${digits}@${PLATFORM_MAIL[1]}`, phone: "+" + digits };
+    const user = v.toLowerCase();
+    if (/^[a-z][a-z0-9_.]{2,24}$/.test(user)) return { email: `${PLATFORM_MAIL[0]}+u.${user}@${PLATFORM_MAIL[1]}` };
+    return { error: "اكتب رقم الهاتف مع رمز الدولة (أرقام فقط)، أو اسم مستخدم بالأحرف اللاتينية يبدأ بحرف." };
+  }
   const authMsg = $("#authMsg");
   $("#tabLogin").onclick = () => { $("#tabLogin").classList.add("on"); $("#tabSignup").classList.remove("on"); $("#loginForm").hidden = false; $("#signupForm").hidden = true; msg(authMsg, ""); };
   $("#tabSignup").onclick = () => { $("#tabSignup").classList.add("on"); $("#tabLogin").classList.remove("on"); $("#loginForm").hidden = true; $("#signupForm").hidden = false; msg(authMsg, ""); };
@@ -239,29 +250,38 @@
   }));
   $("#loginForm").onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target); const b = e.target.querySelector("button.btn"); b.disabled = true;
-    try { await q(sb.auth.signInWithPassword({ email: f.get("email").trim(), password: f.get("password") })); await boot(); }
+    const id = loginId(f.get("email"));
+    if (id.error) { msg(authMsg, id.error); b.disabled = false; return; }
+    try { await q(sb.auth.signInWithPassword({ email: id.email, password: f.get("password") })); await boot(); }
     catch (err) { msg(authMsg, errText(err)); }
     b.disabled = false;
   };
   $("#signupForm").onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target); const b = e.target.querySelector("button.btn"); b.disabled = true;
+    const id = loginId(f.get("phone"));
+    if (id.error || f.get("phone").includes("@")) { msg(authMsg, id.error || "اكتب رقم الهاتف أو اسم مستخدم، وليس بريدًا."); b.disabled = false; return; }
     try {
       const data = await q(sb.auth.signUp({
-        email: f.get("email").trim(), password: f.get("password"),
+        email: id.email, password: f.get("password"),
         options: {
           emailRedirectTo: location.origin + location.pathname,
-          data: { role: f.get("role"), gender: f.get("gender"), full_name: f.get("full_name").trim(), phone: f.get("phone"), country: f.get("country"), track: f.get("track"), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, ui_lang: "ar" }
+          data: { role: f.get("role"), gender: f.get("gender"), full_name: f.get("full_name").trim(), phone: id.phone || null, country: f.get("country"), track: f.get("track"), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, ui_lang: "ar" }
         }
       }));
       if (data.session) await boot();
-      else { e.target.reset(); $("#tabLogin").click(); msg(authMsg, "تم إنشاء الحساب. افتح بريدك واضغط رابط التأكيد، ثم ادخل.", "ok"); }
+      else { e.target.reset(); $("#tabLogin").click(); msg(authMsg, "تم إنشاء الحساب، لكنه ينتظر تفعيل الإدارة. تواصل مع الإدارة على واتساب.", "ok"); }
     } catch (err) { msg(authMsg, errText(err)); }
     b.disabled = false;
   };
   $("#forgotBtn").onclick = async () => {
-    const email = $("#loginForm input[name=email]").value.trim();
-    if (!email) { msg(authMsg, "اكتب بريدك في الخانة أولًا."); return; }
-    try { await q(sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname + "?reset=1" })); msg(authMsg, "أرسلنا رابط تغيير كلمة السر إلى بريدك.", "ok"); }
+    const raw = $("#loginForm input[name=email]").value.trim();
+    if (!raw) { msg(authMsg, "اكتب رقم هاتفك أو بريدك في الخانة أولًا."); return; }
+    const id = loginId(raw);
+    if (id.error) { msg(authMsg, id.error); return; }
+    try {
+      await q(sb.auth.resetPasswordForEmail(id.email, { redirectTo: location.origin + location.pathname + "?reset=1" }));
+      msg(authMsg, raw.includes("@") ? "أرسلنا رابط تغيير كلمة السر إلى بريدك." : "وصل طلبك إلى الإدارة، وسترسل لك رابط تغيير كلمة السر على واتساب.", "ok");
+    }
     catch (err) { msg(authMsg, errText(err)); }
   };
   $("#logoutBtn").onclick = async () => { await sb.auth.signOut(); location.href = "portal.html"; };

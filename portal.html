@@ -20,7 +20,7 @@
     <div class="tabs"><button id="tabLogin" class="on">دخول</button><button id="tabSignup">حساب جديد</button></div>
 
     <form id="loginForm">
-      <label class="field">البريد الإلكتروني<input type="email" name="email" dir="ltr" required autocomplete="username"></label>
+      <label class="field">رقم الهاتف أو اسم المستخدم<input type="text" name="email" dir="ltr" required autocomplete="username" placeholder="مثال: 33612345678" inputmode="text"></label>
       <label class="field">كلمة السر<input type="password" name="password" dir="ltr" required autocomplete="current-password"></label>
       <button class="btn block">دخول</button>
       <p style="text-align:center;margin:12px 0 0"><button type="button" class="linkbtn" id="forgotBtn">نسيت كلمة السر؟</button></p>
@@ -48,9 +48,9 @@
           <option value="new">المسلمون الجدد</option>
         </select>
       </label>
-      <label class="field">رقم واتساب<input name="phone" type="tel" dir="ltr"></label>
+      <label class="field">رقم الهاتف (واتساب) مع رمز الدولة: تدخل به إلى حسابك<input name="phone" type="text" dir="ltr" required autocomplete="username" placeholder="مثال: 33612345678"></label>
+      <p class="msg info" style="font-size:13px">للطفل الذي ليس له هاتف: اكتب اسم مستخدم بالأحرف اللاتينية بدل الرقم، مثل <span dir="ltr">ahmed2015</span>.</p>
       <label class="field">بلد الإقامة<input name="country"></label>
-      <label class="field">البريد الإلكتروني<input type="email" name="email" dir="ltr" required autocomplete="username"></label>
       <label class="field">كلمة السر (8 أحرف على الأقل)<input type="password" name="password" dir="ltr" minlength="8" required autocomplete="new-password"></label>
       <p class="msg info" id="kidNote">للأطفال: يُفضّل أن ينشئ ولي الأمر حسابه أولًا، ثم ينشئ حساب الطفل ويربطه بكود.</p>
       <button class="btn block">إنشاء الحساب</button>

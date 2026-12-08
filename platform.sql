@@ -31,6 +31,19 @@ create table if not exists public.teachers (
   created_at timestamptz not null default now()
 );
 
+-- إضافات ملف المعلم والطالب (المرحلة 2)
+alter table public.profiles add column if not exists avatar_path text;
+alter table public.profiles add column if not exists birth_year int;
+alter table public.teachers add column if not exists headline text;
+alter table public.teachers add column if not exists sanad text;
+alter table public.teachers add column if not exists specialties text[] not null default '{}';
+alter table public.teachers add column if not exists accepts text[] not null default '{}';
+alter table public.teachers add column if not exists video_url text;
+alter table public.teachers add column if not exists sample_path text;
+alter table public.teachers add column if not exists max_students int;
+alter table public.teachers add column if not exists ijaza_verified boolean not null default false;
+alter table public.teachers add column if not exists featured boolean not null default false;
+
 create table if not exists public.students (
   id uuid primary key references public.profiles(id) on delete cascade,
   teacher_id uuid references public.profiles(id) on delete set null,
@@ -40,6 +53,10 @@ create table if not exists public.students (
   plan text default 'p2',
   created_at timestamptz not null default now()
 );
+
+alter table public.students add column if not exists goal text;
+alter table public.students add column if not exists daily_target text;
+alter table public.students add column if not exists notes text;
 
 -- ---------- 2. الجداول الموجودة سابقًا (تبقى كما هي مع إضافات) ----------
 create table if not exists public.student_progress (
@@ -271,7 +288,8 @@ create trigger guard_profile before update on public.profiles for each row execu
 create or replace function public.guard_teacher() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if coalesce(auth.role(), '') in ('anon','authenticated') and not public.is_admin() and new.status is distinct from old.status then
+  if coalesce(auth.role(), '') in ('anon','authenticated') and not public.is_admin() and (new.status is distinct from old.status
+      or new.ijaza_verified is distinct from old.ijaza_verified or new.featured is distinct from old.featured) then
     raise exception 'قبول المعلم من صلاحية الإدارة فقط';
   end if;
   return new;
@@ -289,6 +307,12 @@ begin
       where t.id = new.teacher_id and t.status = 'approved' and tp.gender = sp.gender
     ) then
       raise exception 'المعلم غير معتمد أو من قسم آخر';
+    end if;
+    if not public.is_admin() and exists (
+      select 1 from teachers t where t.id = new.teacher_id and t.max_students is not null
+        and (select count(*) from students s where s.teacher_id = t.id) >= t.max_students
+    ) then
+      raise exception 'اكتمل عدد طلاب هذا المعلم. اختر معلمًا آخر';
     end if;
   end if;
   return new;
@@ -538,3 +562,222 @@ end $$;
 -- بريد المنصة يكون دائمًا حساب الإدارة، حتى لو أُنشئ قبل تشغيل هذا الملف
 update public.profiles set role = 'admin'
 where role <> 'admin' and id in (select id from auth.users where lower(email) = 'mhzrtjalyty@gmail.com');
+
+-- =====================================================================
+-- المرحلة 2: وثائق المعلم، الصور، التقييمات العامة، الإعلانات
+-- =====================================================================
+
+-- وثائق الإجازة والسند (خاصة: يراها المعلم والإدارة فقط)
+create table if not exists public.teacher_docs (
+  id bigserial primary key,
+  teacher_id uuid not null references public.teachers(id) on delete cascade default auth.uid(),
+  path text not null,
+  title text,
+  kind text not null default 'ijaza' check (kind in ('ijaza','sanad','certificate','other')),
+  created_at timestamptz not null default now()
+);
+
+-- تقييمات الملف العام للمعلم: تظهر للجميع بعد موافقة المعلم
+create table if not exists public.teacher_reviews (
+  id bigserial primary key,
+  teacher_id uuid not null references public.teachers(id) on delete cascade,
+  author_id uuid not null references public.profiles(id) on delete cascade default auth.uid(),
+  stars int not null check (stars between 1 and 5),
+  comment text check (char_length(comment) <= 1500),
+  status text not null default 'pending' check (status in ('pending','published','hidden','deleted')),
+  reply text check (char_length(reply) <= 1000),
+  verified boolean not null default false,     -- الكاتب طالب حقيقي عند هذا المعلم أو ولي أمره
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (teacher_id, author_id)
+);
+
+-- إعلانات الإدارة
+create table if not exists public.announcements (
+  id bigserial primary key,
+  title text not null,
+  body text,
+  audience text not null default 'all' check (audience in ('all','m','f','student','teacher','parent')),
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now()
+);
+
+-- حراسة التقييمات: كل طرف يغيّر ما يخصه فقط
+create or replace function public.guard_review() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare editor boolean := coalesce(auth.role(), '') not in ('anon','authenticated') or public.is_admin();
+begin
+  if tg_op = 'INSERT' then
+    if editor then return new; end if;
+    if new.author_id is distinct from auth.uid() then raise exception 'لا يمكن الكتابة باسم غيرك'; end if;
+    if new.teacher_id = auth.uid() then raise exception 'لا يمكنك تقييم نفسك'; end if;
+    if not exists (select 1 from teachers t join profiles p on p.id = t.id
+                   where t.id = new.teacher_id and t.status = 'approved'
+                     and p.gender = (select gender from profiles where id = auth.uid())) then
+      raise exception 'يمكنك تقييم معلمي قسمك المعتمدين فقط';
+    end if;
+    new.status := 'pending'; new.reply := null; new.created_at := now(); new.updated_at := now();
+    new.verified := exists (select 1 from students where id = auth.uid() and teacher_id = new.teacher_id)
+      or exists (select 1 from sessions where student_id = auth.uid() and teacher_id = new.teacher_id and status = 'completed')
+      or exists (select 1 from parent_links pl join sessions s on s.student_id = pl.student_id
+                 where pl.parent_id = auth.uid() and s.teacher_id = new.teacher_id and s.status = 'completed');
+    return new;
+  end if;
+  -- UPDATE
+  new.updated_at := now();
+  if editor then return new; end if;
+  if new.teacher_id is distinct from old.teacher_id or new.author_id is distinct from old.author_id
+     or new.verified is distinct from old.verified or new.created_at is distinct from old.created_at then
+    raise exception 'تعديل غير مسموح';
+  end if;
+  if auth.uid() = old.teacher_id then
+    if new.stars is distinct from old.stars or new.comment is distinct from old.comment then
+      raise exception 'لا يمكن للمعلم تعديل نص التقييم';
+    end if;
+    if new.status = 'pending' and old.status <> 'pending' then raise exception 'حالة غير صحيحة'; end if;
+  elsif auth.uid() = old.author_id then
+    if new.reply is distinct from old.reply then raise exception 'الرد من صلاحية صاحب الملف'; end if;
+    if old.status = 'deleted' then raise exception 'هذا التقييم محذوف'; end if;
+    new.status := 'pending';   -- أي تعديل يعود للمراجعة
+  else
+    raise exception 'غير مسموح';
+  end if;
+  return new;
+end $$;
+drop trigger if exists guard_review on public.teacher_reviews;
+create trigger guard_review before insert or update on public.teacher_reviews for each row execute function public.guard_review();
+
+alter table public.teacher_docs enable row level security;
+alter table public.teacher_reviews enable row level security;
+alter table public.announcements enable row level security;
+do $$
+declare p record;
+begin
+  for p in select policyname, tablename from pg_policies
+           where schemaname = 'public' and tablename in ('teacher_docs','teacher_reviews','announcements')
+  loop execute format('drop policy if exists %I on public.%I', p.policyname, p.tablename); end loop;
+end $$;
+
+create policy docs_read on public.teacher_docs for select to authenticated using (teacher_id = auth.uid() or public.is_admin());
+create policy docs_insert on public.teacher_docs for insert to authenticated with check (teacher_id = auth.uid());
+create policy docs_delete on public.teacher_docs for delete to authenticated using (teacher_id = auth.uid() or public.is_admin());
+
+create policy reviews_read on public.teacher_reviews for select to authenticated
+  using (author_id = auth.uid() or (teacher_id = auth.uid() and status <> 'deleted') or public.is_admin());
+create policy reviews_insert on public.teacher_reviews for insert to authenticated with check (author_id = auth.uid());
+create policy reviews_update on public.teacher_reviews for update to authenticated
+  using (author_id = auth.uid() or teacher_id = auth.uid() or public.is_admin())
+  with check (author_id = auth.uid() or teacher_id = auth.uid() or public.is_admin());
+create policy reviews_delete on public.teacher_reviews for delete to authenticated using (author_id = auth.uid() or public.is_admin());
+
+create policy ann_read on public.announcements for select to authenticated
+  using (public.is_admin() or audience = 'all' or audience = public.my_gender() or audience = public.my_role());
+create policy ann_write on public.announcements for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- هل يحق للزائر الحالي رؤية صورة/صوت هذا المستخدم؟
+-- صور المعلمين الرجال للجميع، وصور المعلمات للنساء فقط، وصور الطلاب لمن يحق له رؤية الطالب
+create or replace function public.media_visible(owner text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(owner = auth.uid()::text, false) or public.is_admin() or exists (
+    select 1 from profiles p
+    where p.id::text = owner and (
+      (p.role = 'teacher' and exists (select 1 from teachers t where t.id = p.id and t.status = 'approved')
+        and (p.gender = 'm' or coalesce(public.my_gender() = 'f', false)))
+      or (p.role = 'student' and public.can_see_student(p.id))
+      or public.is_my_teacher(p.id)
+    )
+  );
+$$;
+grant execute on function public.media_visible(text) to anon, authenticated;
+
+-- ملف معلم واحد للعرض العام (بدون بيانات خاصة)
+create or replace function public.public_teacher(p_id uuid) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'id', t.id, 'full_name', p.full_name, 'gender', p.gender, 'country', p.country,
+    'headline', t.headline, 'bio', t.bio, 'sanad', t.sanad, 'ijaza', t.ijaza, 'years', t.years,
+    'riwayat', t.riwayat, 'langs', t.langs, 'specialties', t.specialties, 'accepts', t.accepts,
+    'video_url', t.video_url, 'slots', t.slots, 'ijaza_verified', t.ijaza_verified, 'featured', t.featured,
+    'max_students', t.max_students,
+    'avatar_path', case when public.media_visible(t.id::text) then p.avatar_path end,
+    'sample_path', case when public.media_visible(t.id::text) then t.sample_path end,
+    'rating', (select round(avg(stars)::numeric, 1) from teacher_reviews r where r.teacher_id = t.id and r.status <> 'deleted'),
+    'reviews', (select count(*) from teacher_reviews r where r.teacher_id = t.id and r.status <> 'deleted'),
+    'students', (select count(*) from students s where s.teacher_id = t.id),
+    'hours', (select round(coalesce(sum(actual_minutes), 0) / 60.0, 1) from sessions s where s.teacher_id = t.id and s.status = 'completed'),
+    'since', t.created_at
+  )
+  from teachers t join profiles p on p.id = t.id
+  where t.id = p_id and (t.status = 'approved' or t.id = auth.uid() or public.is_admin());
+$$;
+
+-- دليل المعلمين المعتمدين
+create or replace function public.public_teachers(p_gender text default null)
+returns table (id uuid, full_name text, gender text, country text, headline text, years int, riwayat text[], langs text[],
+               specialties text[], accepts text[], ijaza_verified boolean, featured boolean, avatar_path text,
+               rating numeric, reviews bigint, students bigint)
+language sql stable security definer set search_path = public as $$
+  select t.id, p.full_name, p.gender, p.country, t.headline, t.years, t.riwayat, t.langs, t.specialties, t.accepts,
+         t.ijaza_verified, t.featured,
+         case when public.media_visible(t.id::text) then p.avatar_path end,
+         (select round(avg(stars)::numeric, 1) from teacher_reviews r where r.teacher_id = t.id and r.status <> 'deleted'),
+         (select count(*) from teacher_reviews r where r.teacher_id = t.id and r.status <> 'deleted'),
+         (select count(*) from students s where s.teacher_id = t.id)
+  from teachers t join profiles p on p.id = t.id
+  where t.status = 'approved' and (p_gender is null or p.gender = p_gender)
+  order by t.featured desc, t.ijaza_verified desc, p.full_name;
+$$;
+
+-- التقييمات المنشورة لمعلم (الاسم الأول فقط للكاتب)
+create or replace function public.public_reviews(p_teacher uuid)
+returns table (id bigint, author text, verified boolean, stars int, comment text, reply text, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select r.id, split_part(coalesce(nullif(p.full_name, ''), 'مستخدم'), ' ', 1), r.verified, r.stars, r.comment, r.reply, r.created_at
+  from teacher_reviews r join profiles p on p.id = r.author_id
+  where r.teacher_id = p_teacher and r.status = 'published'
+  order by r.created_at desc limit 100;
+$$;
+grant execute on function public.public_teacher(uuid) to anon, authenticated;
+grant execute on function public.public_teachers(text) to anon, authenticated;
+grant execute on function public.public_reviews(uuid) to anon, authenticated;
+
+-- التخزين: الصور الشخصية وعينات التلاوة (avatars) ووثائق المعلمين (teacher-docs)، كلاهما خاص
+insert into storage.buckets (id, name, public) values ('avatars', 'avatars', false) on conflict (id) do nothing;
+insert into storage.buckets (id, name, public) values ('teacher-docs', 'teacher-docs', false) on conflict (id) do nothing;
+
+drop policy if exists "avatars own write" on storage.objects;
+create policy "avatars own write" on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "avatars own update" on storage.objects;
+create policy "avatars own update" on storage.objects for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "avatars own delete" on storage.objects;
+create policy "avatars own delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "avatars read" on storage.objects;
+create policy "avatars read" on storage.objects for select to anon, authenticated
+  using (bucket_id = 'avatars' and public.media_visible((storage.foldername(name))[1]));
+
+drop policy if exists "docs own write" on storage.objects;
+create policy "docs own write" on storage.objects for insert to authenticated
+  with check (bucket_id = 'teacher-docs' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "docs read" on storage.objects;
+create policy "docs read" on storage.objects for select to authenticated
+  using (bucket_id = 'teacher-docs' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+drop policy if exists "docs delete" on storage.objects;
+create policy "docs delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'teacher-docs' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+
+grant select, insert, update, delete on public.teacher_docs, public.teacher_reviews, public.announcements to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
+-- تقييمات ملفي (للمعلم) مع الاسم الأول للكاتب
+create or replace function public.my_reviews()
+returns table (id bigint, author text, verified boolean, stars int, comment text, reply text, status text, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select r.id, split_part(coalesce(nullif(p.full_name, ''), 'مستخدم'), ' ', 1), r.verified, r.stars, r.comment, r.reply, r.status, r.created_at
+  from teacher_reviews r join profiles p on p.id = r.author_id
+  where r.teacher_id = auth.uid() and r.status <> 'deleted'
+  order by (r.status = 'pending') desc, r.created_at desc;
+$$;
+grant execute on function public.my_reviews() to authenticated;

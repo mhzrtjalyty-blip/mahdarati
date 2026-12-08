@@ -4,7 +4,7 @@ const I18N = {
     brand: "محظرتي",
     brand_tag: "محظرة شنقيطية في كل بيت",
     nav_home: "الرئيسية", nav_men: "قسم الرجال", nav_women: "قسم النساء", nav_sciences: "علوم القرآن",
-    nav_lawh: "اللوح الرقمي", nav_pricing: "الأسعار", nav_join: "انضم كمعلم", cta_register: "سجّل الآن",
+    nav_lawh: "اللوح الرقمي", nav_pricing: "الأسعار", nav_join: "انضم كمعلم", nav_account: "دخول / حسابي", cta_register: "سجّل الآن",
 
     hero_badge: "منصة شنقيطية لتحفيظ القرآن عن بعد",
     hero_title: "احفظ كتاب الله مع شيوخ شنقيط، أينما كنت",
@@ -128,7 +128,7 @@ const I18N = {
     brand: "Mahdarati",
     brand_tag: "La mahdara chinguittienne chez vous",
     nav_home: "Accueil", nav_men: "Section hommes", nav_women: "Section femmes", nav_sciences: "Sciences du Coran",
-    nav_lawh: "Lawh numérique", nav_pricing: "Tarifs", nav_join: "Devenir enseignant", cta_register: "S’inscrire",
+    nav_lawh: "Lawh numérique", nav_pricing: "Tarifs", nav_join: "Devenir enseignant", nav_account: "Mon compte", cta_register: "S’inscrire",
 
     hero_badge: "Plateforme chinguittienne de mémorisation du Coran en ligne",
     hero_title: "Mémorisez le Coran avec les maîtres de Chinguetti, où que vous soyez",
@@ -252,7 +252,7 @@ const I18N = {
     brand: "Mahdarati",
     brand_tag: "A Shinqiti mahdara in every home",
     nav_home: "Home", nav_men: "Men’s section", nav_women: "Women’s section", nav_sciences: "Quranic sciences",
-    nav_lawh: "Digital lawh", nav_pricing: "Pricing", nav_join: "Teach with us", cta_register: "Sign up",
+    nav_lawh: "Digital lawh", nav_pricing: "Pricing", nav_join: "Teach with us", nav_account: "My account", cta_register: "Sign up",
 
     hero_badge: "A Shinqiti platform for memorizing the Quran online",
     hero_title: "Memorize the Quran with the scholars of Shinqit, wherever you are",

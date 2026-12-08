@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>الحصة المباشرة | محظرتي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="portal.css">
+  <style>
+    body { background: #0e1f1b; color: #f3efe6; }
+    .room-top { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #0b1916; border-bottom: 1px solid rgba(255,255,255,.08); flex-wrap: wrap; }
+    .room-top .logo { color: #fff; }
+    .room-top .grow { flex: 1; min-width: 140px; }
+    .room-top small { color: #b9c7c2; display: block; }
+    .timer { font-variant-numeric: tabular-nums; font-weight: 700; background: rgba(255,255,255,.08); padding: 4px 12px; border-radius: 999px; }
+    .conn { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.08); }
+    .conn.ok { background: rgba(47,122,98,.35); } .conn.bad { background: rgba(192,57,43,.35); }
+    .room { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; padding: 14px; max-width: 1400px; margin: 0 auto; }
+    .videos { position: relative; background: #000; border-radius: 16px; overflow: hidden; aspect-ratio: 4/3; }
+    .videos video { width: 100%; height: 100%; object-fit: cover; background: #000; }
+    #localV { position: absolute; width: 28%; height: auto; aspect-ratio: 4/3; bottom: 12px; left: 12px; border-radius: 10px; border: 2px solid rgba(255,255,255,.5); transform: scaleX(-1); }
+    .placeholder { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #c9d4d0; padding: 20px; }
+    .placeholder b { font-size: 20px; display: block; margin-bottom: 6px; color: #fff; }
+    .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+    .controls .btn { background: rgba(255,255,255,.12); color: #fff; }
+    .controls .btn.off { background: var(--red); }
+    .controls .btn.end { background: var(--red); }
+    .panel { background: var(--sand); color: var(--ink); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; min-height: 0; }
+    .panel-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+    .panel-tabs button { flex: 1; border: 0; background: rgba(15,46,40,.07); padding: 8px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; color: var(--ink); }
+    .panel-tabs button.on { background: var(--accent); color: #fff; }
+    .lawh-pick { display: grid; grid-template-columns: 1fr 80px 80px auto; gap: 6px; margin-bottom: 8px; }
+    .mushaf { font-family: "Amiri Quran", "Amiri", serif; font-size: 26px; line-height: 2.3; background: #fffaf0; border: 1px solid #e6dcc6; border-radius: 12px; padding: 14px 18px; overflow-y: auto; max-height: 56vh; text-align: justify; }
+    .mushaf .w { cursor: default; border-radius: 6px; padding: 0 2px; transition: background .15s; }
+    .teacher .mushaf .w { cursor: pointer; }
+    .teacher .mushaf .w:hover { background: rgba(184,135,59,.18); }
+    .mushaf .w.m1 { background: rgba(192,57,43,.25); text-decoration: underline wavy var(--red); }
+    .mushaf .w.m2 { background: rgba(44,106,160,.22); text-decoration: underline wavy var(--blue); }
+    .mushaf .w.m3 { background: rgba(184,135,59,.3); }
+    .mushaf .w.focus { outline: 2px solid var(--green); }
+    .mushaf .an { font-size: .7em; color: var(--gold); margin: 0 4px; }
+    .marks-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; margin: 8px 0; }
+    .marks-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; margin-inline-end: 4px; }
+    .mark-tools { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .mark-tools button { border: 1px solid #d9d0bd; background: #fff; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+    .mark-tools button.on { border-color: var(--accent); background: var(--accent); color: #fff; }
+    .chat { display: flex; flex-direction: column; flex: 1; min-height: 300px; }
+    .chat-log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 4px; max-height: 52vh; }
+    .bubble { max-width: 80%; padding: 7px 12px; border-radius: 14px; background: #fff; align-self: flex-end; }
+    .bubble.mine { background: var(--accent); color: #fff; align-self: flex-start; }
+    .bubble small { display: block; opacity: .7; font-size: 11px; }
+    .chat form { display: flex; gap: 6px; margin-top: 8px; }
+    .room-msg { max-width: 560px; margin: 60px auto; background: var(--sand); color: var(--ink); padding: 28px; border-radius: 18px; text-align: center; }
+    @media (max-width: 900px) { .room { grid-template-columns: 1fr; } .mushaf { max-height: 46vh; font-size: 23px; } .lawh-pick { grid-template-columns: 1fr 64px 64px; } .lawh-pick .btn { grid-column: 1 / -1; } }
+  </style>
+</head>
+<body>
+  <header class="room-top" id="top" hidden>
+    <a class="logo" href="portal.html">محظرتي</a>
+    <div class="grow"><b id="title">الحصة المباشرة</b><small id="sub"></small></div>
+    <span class="conn" id="conn">جارٍ الاتصال…</span>
+    <span class="timer" id="timer" dir="ltr">00:00</span>
+  </header>
+
+  <div class="room" id="room" hidden>
+    <section>
+      <div class="videos">
+        <video id="remoteV" autoplay playsinline></video>
+        <div class="placeholder" id="ph"><div><b id="phT">بانتظار دخول الطرف الآخر</b><span id="phS">ستبدأ الحصة تلقائيًا عند دخوله.</span></div></div>
+        <video id="localV" autoplay playsinline muted></video>
+      </div>
+      <div class="controls">
+        <button class="btn" id="micB">🎤 الميكروفون</button>
+        <button class="btn" id="camB">📷 الكاميرا</button>
+        <button class="btn" id="audB">صوت فقط</button>
+        <button class="btn end" id="endB">إنهاء الحصة</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-tabs"><button class="on" data-tab="lawh">اللوح المشترك</button><button data-tab="chat">المحادثة <span id="unread"></span></button></div>
+      <div id="tab-lawh">
+        <div class="lawh-pick" id="lawhPick" hidden>
+          <select class="inp" id="ls"></select>
+          <input class="inp" type="number" id="lf" min="1" value="1" placeholder="من">
+          <input class="inp" type="number" id="lt" min="1" value="10" placeholder="إلى">
+          <button class="btn sm" id="lgo">اعرض</button>
+        </div>
+        <div class="mark-tools" id="markTools" hidden>
+          <button data-m="1" class="on">خطأ حفظ</button><button data-m="2">خطأ تجويد</button><button data-m="3">تردد</button><button data-m="0">مسح</button><button data-m="f">إشارة للطالب</button>
+        </div>
+        <div class="marks-legend"><span><i style="background:rgba(192,57,43,.4)"></i>خطأ حفظ</span><span><i style="background:rgba(44,106,160,.4)"></i>خطأ تجويد</span><span><i style="background:rgba(184,135,59,.5)"></i>تردد</span><span id="markCount"></span></div>
+        <div class="mushaf" id="mushaf"><p class="empty" id="mEmpty">سيعرض المعلم هنا آيات اللوح.</p></div>
+        <p class="empty" style="font-size:12px;margin-top:6px">النص المعروض برسم حفص للمتابعة فقط. التلاوة تكون بالرواية التي يدرسها الطالب.</p>
+      </div>
+      <div id="tab-chat" class="chat" hidden>
+        <div class="chat-log" id="log"></div>
+        <form id="chatF"><input class="inp" id="chatI" placeholder="اكتب رسالة…" autocomplete="off"><button class="btn sm">إرسال</button></form>
+      </div>
+    </section>
+  </div>
+
+  <div class="room-msg" id="msgView" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="data.js"></script>
+  <script src="room.js"></script>
+</body>
+</html>

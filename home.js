@@ -210,6 +210,15 @@
       <a class="btn ${p.popular ? "gold" : "soft"}" href="portal.html?signup=student">${t("choose")}</a></div>`).join("");
     drawStats(); drawTeachers(); drawReviews();
   }
+  function demoBanner(on) {
+    if (!on || document.getElementById("demoBar")) return;
+    const b = document.createElement("div");
+    b.id = "demoBar";
+    b.textContent = "عرض تجريبي: المعلمون والطلاب والتقييمات الظاهرة الآن أمثلة توضيحية وليست حسابات حقيقية.";
+    b.style.cssText = "position:relative;z-index:100;background:#b8860b;color:#fff;text-align:center;font:600 13.5px/1.5 inherit;padding:7px 12px";
+    document.body.prepend(b);
+  }
+
   function drawStats() {
     if (!stats) return;
     $("#stats").hidden = false;
@@ -256,7 +265,7 @@
   const CFG = window.MAHDARATI_CONFIG || {};
   if (CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase) {
     const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
-    sb.rpc("public_stats").then(({ data }) => { if (data) { stats = data; drawStats(); drawReviews(); } }).catch(() => {});
+    sb.rpc("public_stats").then(({ data }) => { if (data) { stats = data; demoBanner(data.demo); drawStats(); drawReviews(); } }).catch(() => {});
     sb.rpc("public_latest_reviews", { p_limit: 6 }).then(({ data }) => { reviews = data || []; drawReviews(); }).catch(() => {});
     sb.rpc("public_teachers", { p_gender: null }).then(async ({ data, error }) => {
       if (error) return;

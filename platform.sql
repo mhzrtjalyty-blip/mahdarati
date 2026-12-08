@@ -160,7 +160,7 @@ create table if not exists public.incidents (
 -- =====================================================================
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce((auth.jwt() ->> 'email') = 'mhzrtjalyty@gmail.com', false)
+  select coalesce(lower(auth.jwt() ->> 'email') = 'mhzrtjalyty@gmail.com', false)
       or exists (select 1 from profiles where id = auth.uid() and role = 'admin');
 $$;
 
@@ -217,7 +217,7 @@ declare
   r text := coalesce(new.raw_user_meta_data ->> 'role', 'student');
   g text := coalesce(new.raw_user_meta_data ->> 'gender', 'm');
 begin
-  if new.email = 'mhzrtjalyty@gmail.com' then r := 'admin';
+  if lower(new.email) = 'mhzrtjalyty@gmail.com' then r := 'admin';
   elsif r not in ('student','teacher','parent') then r := 'student';
   end if;
   if g not in ('m','f') then g := 'm'; end if;
@@ -249,7 +249,7 @@ create trigger on_auth_user_created after insert on auth.users
 
 -- الطلاب الذين أنشأهم المدير سابقًا: نمنحهم ملفًا شخصيًا إن لم يكن لهم
 insert into public.profiles (id, role, full_name)
-select u.id, case when u.email = 'mhzrtjalyty@gmail.com' then 'admin' else 'student' end, coalesce(u.raw_user_meta_data ->> 'full_name', split_part(u.email, '@', 1))
+select u.id, case when lower(u.email) = 'mhzrtjalyty@gmail.com' then 'admin' else 'student' end, coalesce(u.raw_user_meta_data ->> 'full_name', split_part(u.email, '@', 1))
 from auth.users u where not exists (select 1 from public.profiles p where p.id = u.id);
 insert into public.students (id)
 select p.id from public.profiles p where p.role = 'student' and not exists (select 1 from public.students s where s.id = p.id);
@@ -260,7 +260,7 @@ select p.id from public.profiles p where p.role = 'student' and not exists (sele
 create or replace function public.guard_profile() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if not public.is_admin() and (new.role is distinct from old.role or new.gender is distinct from old.gender) then
+  if coalesce(auth.role(), '') in ('anon','authenticated') and not public.is_admin() and (new.role is distinct from old.role or new.gender is distinct from old.gender) then
     raise exception 'لا يمكن تغيير الدور أو القسم إلا من الإدارة';
   end if;
   return new;
@@ -271,7 +271,7 @@ create trigger guard_profile before update on public.profiles for each row execu
 create or replace function public.guard_teacher() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if not public.is_admin() and new.status is distinct from old.status then
+  if coalesce(auth.role(), '') in ('anon','authenticated') and not public.is_admin() and new.status is distinct from old.status then
     raise exception 'قبول المعلم من صلاحية الإدارة فقط';
   end if;
   return new;
@@ -534,3 +534,7 @@ begin
     execute 'create policy admin_update_applications on public.teacher_applications for update to authenticated using (public.is_admin()) with check (public.is_admin())';
   end if;
 end $$;
+
+-- بريد المنصة يكون دائمًا حساب الإدارة، حتى لو أُنشئ قبل تشغيل هذا الملف
+update public.profiles set role = 'admin'
+where role <> 'admin' and id in (select id from auth.users where lower(email) = 'mhzrtjalyty@gmail.com');

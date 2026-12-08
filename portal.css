@@ -235,3 +235,11 @@ body.sec-f .pub-head { background: linear-gradient(135deg, var(--plum), #5e2f49)
   .hide-sm { display: none; }
 }
 @media (max-width: 400px) { #whoAv { display: none; } .topbar .btn.sm { padding-inline: 9px; } .topbar .logo { font-size: 20px; } }
+
+
+/* خلفية شاشة الدخول: ألواح المحظرة */
+.auth-wrap.photo-auth { background: linear-gradient(160deg, rgba(11,35,30,.9), rgba(20,61,52,.78)), url("img/alwah-1280.jpg") center / cover no-repeat; }
+.auth-wrap.photo-auth { background:
+    linear-gradient(160deg, rgba(11,35,30,.9), rgba(20,61,52,.78)),
+    image-set(url("img/alwah-1280.webp") type("image/webp"), url("img/alwah-1280.jpg") type("image/jpeg")) center / cover no-repeat; }
+.auth-wrap.photo-auth .auth-card { box-shadow: 0 40px 70px -30px rgba(0,0,0,.6); }

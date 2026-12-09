@@ -34,6 +34,16 @@
   const hizbOf = (s, a) => { let h = 1; D.hz.forEach(([hs, ha], i) => { if (s > hs || (s === hs && a >= ha)) h = i + 1; }); return h; };
   const pageOf = (s, a) => { const x = D.a[s - 1] && D.a[s - 1][a - 1]; return x ? x[1] : 1; };
   const mark = n => String.fromCharCode(0xFC00 + n - 1);
+  // رسم النص: بمحرك HarfBuzz إن أمكن (موضع الحركات صحيح على كل جهاز)، وإلا بالخط العادي
+  const QS = window.QShape;
+  const Q = t => (QS && QS.on(D.k) ? QS.text(D.k, t) : esc(t));
+  // الآية مع رقمها: آخر كلمة والرقم لا يفترقان في سطرين
+  function ayaHtml(s, a) {
+    const t = ayaText(s, a), m = `<span class="m-am">${Q(mark(a))}</span>`;
+    if (!(QS && QS.on(D.k))) return `${esc(t)}\u00a0${m}`;
+    const i = t.lastIndexOf(" ");
+    return `${i > 0 ? Q(t.slice(0, i)) + " " : ""}<span class="qnb">${Q(t.slice(i + 1))}\u00a0${m}</span>`;
+  }
   const ayaText = (s, a) => D.a[s - 1][a - 1][0].replace(/[\s ]*[٠-٩]+\s*$/, "");
 
   // ---------- العرض ----------
@@ -48,12 +58,12 @@
     list.forEach(([s, a]) => {
       if (a === 1) {
         h += `</div><div class="m-sura">سورة ${esc(D.names[s - 1])}</div>`;
-        if (s !== 9 && !(s === 1 && D.k === "hafs")) h += `<div class="m-bas q-${D.k}">${esc(D.bas)}</div>`;
+        if (s !== 9 && !(s === 1 && D.k === "hafs")) h += `<div class="m-bas q-${D.k}">${Q(D.bas)}</div>`;
         h += `<div class="m-text q-${D.k}">`;
       }
       const on = hl && hl.s === s && a >= hl.a && a <= hl.to;
       const isBm = bm && bm.r === D.k && bm.s === s && bm.a === a;
-      h += `<span class="m-aya${on ? " hl" : ""}${isBm ? " bm" : ""}" data-s="${s}" data-a="${a}" tabindex="0">${esc(ayaText(s, a))} <span class="m-am">${mark(a)}</span></span> `;
+      h += `<span class="m-aya${on ? " hl" : ""}${isBm ? " bm" : ""}" data-s="${s}" data-a="${a}" tabindex="0">${QS && QS.on(D.k) ? `<span class="sr">${esc(ayaText(s, a))}</span>` : ""}${ayaHtml(s, a)}</span> `;
     });
     box.innerHTML = h + `</div>`;
     $("#mPgInfo").textContent = `صفحة ${AR(p)} من ${AR(604)}`;
@@ -135,7 +145,7 @@
   async function setRiw(r) {
     if (!RIW[r]) r = "warsh";
     $("#mPage").innerHTML = `<p class="m-loading">جارٍ تحميل رواية ${RIW[r]}…</p>`;
-    try { D = await load(r); }
+    try { [D] = await Promise.all([load(r), QS ? QS.ready(r) : false]); }
     catch { $("#mPage").innerHTML = `<p class="msg err">تعذر تحميل المصحف. تحقق من الاتصال ثم أعد المحاولة.</p>`; throw new Error("load"); }
     st.r = r; save(); $("#mRiw").value = r;
     bmButton();
@@ -153,7 +163,7 @@
     let total = 0; D.norm.forEach(ay => ay.forEach(t => { if (t.includes(nq)) total++; }));
     box.hidden = false;
     box.innerHTML = `<h3><span>نتائج «${esc(q)}»: ${AR(total)}${total > out.length ? ` (أول ${AR(out.length)})` : ""}</span><button class="btn soft sm" id="mResX">إغلاق</button></h3>` +
-      (out.length ? out.map(([s, a]) => `<button class="r" data-s="${s}" data-a="${a}"><small>${esc(D.names[s - 1])} ${AR(a)} · ص${AR(pageOf(s, a))}</small><span class="rq q-${D.k}">${esc(ayaText(s, a))}</span></button>`).join("") : `<p class="empty">لا توجد نتائج. جرّب كلمة أقصر أو بلا تشكيل.</p>`);
+      (out.length ? out.map(([s, a]) => `<button class="r" data-s="${s}" data-a="${a}"><small>${esc(D.names[s - 1])} ${AR(a)} · ص${AR(pageOf(s, a))}</small><span class="rq q-${D.k}">${Q(ayaText(s, a))}</span></button>`).join("") : `<p class="empty">لا توجد نتائج. جرّب كلمة أقصر أو بلا تشكيل.</p>`);
     $("#mResX").onclick = () => { box.hidden = true; };
   }
   $("#mRes").addEventListener("click", e => { const b = e.target.closest(".r"); if (!b) return; $("#mRes").hidden = true; hl = { s: +b.dataset.s, a: +b.dataset.a, to: +b.dataset.a }; goAya(hl.s, hl.a); });

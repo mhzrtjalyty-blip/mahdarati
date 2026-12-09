@@ -2,6 +2,9 @@
 @font-face { font-family: "warsh10"; src: url("mushaf/fonts/warsh10.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "qaloon10"; src: url("mushaf/fonts/qaloon10.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "hafs18"; src: url("mushaf/fonts/hafs18.woff2") format("woff2"); font-display: swap; }
+/* الكلمات المرسومة بالمحرك */
+.qw { display: inline-block; overflow: visible; fill: currentColor; }
+.qnb { white-space: nowrap; }
 .q-warsh, .mushaf.q-warsh { font-family: "warsh10", "Amiri Quran", "Amiri", serif; }
 .q-qalun, .mushaf.q-qalun { font-family: "qaloon10", "Amiri Quran", "Amiri", serif; }
 .q-hafs, .mushaf.q-hafs { font-family: "hafs18", "Amiri Quran", "Amiri", serif; }

@@ -188,7 +188,7 @@
   let riwK = "warsh", qd = null;
   async function quran() {
     if (qd && qd.k === riwK) return qd;
-    const r = await fetch(`mushaf/${riwK}.json`);
+    const [r] = await Promise.all([fetch(`mushaf/${riwK}.json`), window.QShape ? QShape.ready(riwK) : false]);
     if (!r.ok) throw new Error("bad");
     return (qd = await r.json());
   }
@@ -209,9 +209,12 @@
       // علامة الحزب/الثمن ۞ تبقى ظاهرة كما في المصحف، ولا تُحسب كلمة
       const hz = /^۞/.test(a.text.trim());
       const words = a.text.trim().replace(/^۞[\s\u00a0]*/, "").split(/\s+/);
-      if (hz) h += `<span class="an" aria-label="علامة حزب">۞</span> `;
-      if (a.n === 1 && l.surah !== 9 && !(l.surah === 1 && riwK === "hafs")) h += `<div style="text-align:center">${esc(qd.bas)}</div>`;
-      h += words.map((w, i) => `<span class="w" data-k="${a.n}:${i}">${esc(w)}</span>`).join(" ") + `<span class="an">${String.fromCharCode(0xFC00 + a.n - 1)}</span> `;
+      const QW = t => (window.QShape && QShape.on(riwK) ? QShape.word(riwK, t) : esc(t));
+      if (hz) h += `<span class="an" aria-label="علامة حزب">${QW("۞")}</span> `;
+      if (a.n === 1 && l.surah !== 9 && !(l.surah === 1 && riwK === "hafs")) h += `<div style="text-align:center">${window.QShape && QShape.on(riwK) ? QShape.text(riwK, qd.bas) : esc(qd.bas)}</div>`;
+      const ws = words.map((w, i) => `<span class="w" data-k="${a.n}:${i}" data-w="${esc(w)}">${QW(w)}</span>`);
+      const last = ws.pop() || "";
+      h += (ws.length ? ws.join(" ") + " " : "") + `<span class="qnb">${last}<span class="an">${QW(String.fromCharCode(0xFC00 + a.n - 1))}</span></span> `;
     });
     box.innerHTML = h;
     paintMarks();
@@ -224,7 +227,7 @@
   }
   function saveMarks() {
     if (!isTeacher || !lawh) return;
-    const words = Object.entries(marks).map(([k, m]) => { const el = document.querySelector(`.w[data-k="${k}"]`); return { k, m, w: el ? el.textContent : "" }; });
+    const words = Object.entries(marks).map(([k, m]) => { const el = document.querySelector(`.w[data-k="${k}"]`); return { k, m, w: el ? (el.dataset.w || el.textContent) : "" }; });
     localStorage.setItem("mahdarati-marks-" + sid, JSON.stringify({ lawh, marks, words }));
   }
   if ($("#lgo")) $("#lgo").onclick = () => {
